@@ -1,0 +1,107 @@
+{
+  "requestId": "4ea0c959-69bb-438c-9644-f6373e20e3a4",
+  "status": "COMPLETED",
+  "httpStatus": 200,
+  "code": "OK",
+  "message": "open checkouts (count) came to 3.",
+  "model": "offline",
+  "domainId": "library",
+  "version": 1,
+  "originalQuestion": "How many books checked out in January 2026 are still on loan?",
+  "normalizedQuestion": "How many books checked out in January 2026 are still on loan?",
+  "interpretation": {
+    "metrics": [
+      "open checkouts"
+    ],
+    "dimensions": [],
+    "filters": [
+      "checkouts.status EQ OPEN",
+      "checkouts.checked_out_on GTE 2026-01-01",
+      "checkouts.checked_out_on LT 2026-02-01"
+    ],
+    "period": "2026-01-01 inclusive to 2026-02-01 exclusive",
+    "assumptions": [
+      "Limited to your signed-in scope."
+    ]
+  },
+  "sql": "SELECT count(*) AS total FROM library.checkouts WHERE (checkouts.status = :p0 AND checkouts.checked_out_on >= :p1 AND checkouts.checked_out_on < :p2)",
+  "parameters": {
+    "p0": "OPEN",
+    "p2": "2026-02-01",
+    "p1": "2026-01-01"
+  },
+  "tablesUsed": [
+    "checkouts"
+  ],
+  "relationshipsUsed": [],
+  "businessDefinitionsApplied": [
+    "open_checkouts"
+  ],
+  "result": {
+    "columns": [
+      "total"
+    ],
+    "rows": [
+      [
+        3
+      ]
+    ],
+    "rowCount": 1,
+    "truncated": false
+  },
+  "explanation": {
+    "queryRationale": "Used checkouts for open checkouts. Filters applied to checkouts.status, checkouts.checked_out_on. 2026-01-01 inclusive to 2026-02-01 exclusive. Count each checkout made in the requested period once if it is still OPEN. Exclude returned and void events.",
+    "resultSummary": "open checkouts (count) came to 3.",
+    "limitations": []
+  },
+  "confidence": {
+    "score": 0.86,
+    "level": "MEDIUM",
+    "factors": {
+      "periodEvidence": 1,
+      "metricEvidence": 0.6,
+      "metadata": 1,
+      "validatedSql": 1,
+      "execution": 1
+    },
+    "reasonCodes": [
+      "INFERRED_TERM",
+      "PERIOD_CHECKED_OR_ABSENT",
+      "METADATA_VERIFIED",
+      "SQL_APPROVED",
+      "QUERY_COMPLETED"
+    ],
+    "explanation": "The score combines wording evidence with metadata, SQL and execution checks. It does not estimate a probability of correctness."
+  },
+  "relevance": {
+    "score": 0.93,
+    "level": "HIGH",
+    "factors": {
+      "filtersAndPeriod": 1,
+      "grouping": 1,
+      "coverage": 1,
+      "metric": 0.8
+    },
+    "reasonCodes": [
+      "REQUEST_MATCHED",
+      "INFERRED_TERM"
+    ],
+    "explanation": "Compare the interpreted metric, grouping and period with your question. Coverage falls for truncated or unavailable results."
+  },
+  "warnings": [],
+  "execution": {
+    "durationMs": 15,
+    "returnedRows": 1,
+    "truncated": false,
+    "executed": true,
+    "sqlValidated": true,
+    "modelCalls": 1,
+    "cacheHit": true,
+    "cacheType": "INTENT",
+    "embeddingCalls": 0
+  },
+  "followUpExamples": [
+    "Break that down by channel.",
+    "Break that down by genre."
+  ]
+}

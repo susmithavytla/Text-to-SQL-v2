@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Sign in · Text to SQL</title>
+  <link rel="icon" href="/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/login.css">
+  <script defer src="/session.js"></script>
+  <script defer src="/login.js"></script>
+</head>
+<body>
+  <main>
+    <section class="access" aria-labelledby="title">
+      <div class="brand"><img src="/brand.svg" alt="" width="34" height="34">Text to SQL</div>
+      <div class="panel">
+        <h1 id="title">Sign in</h1>
+        <p class="intro">Enter your credentials to open your workspace.</p>
+        <form id="login" action="/login" method="post">
+          <label for="username">Username</label>
+          <input id="username" name="username" placeholder="Enter your username" required maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
+          <label for="password">Password</label>
+          <div class="password">
+            <input type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+            <button type="button" id="reveal" aria-label="Show password" aria-controls="password">
+              <svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                <path class="slash" d="m3 3 18 18"/>
+              </svg>
+            </button>
+          </div>
+          <p role="alert" id="login-error" aria-atomic="true"></p>
+          <button type="submit" id="sign-in" disabled>
+            <span>Sign in</span>
+            <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+          </button>
+          <noscript>Enable JavaScript to sign in.</noscript>
+        </form>
+        <details>
+          <summary>How do I sign in to the demo?</summary>
+          <p>Use <strong>employee</strong> for branch reports or <strong>customer</strong> for your accounts and loans.</p>
+          <p>For an initial demo password, type the username in the Mac launcher or check the private Docker <code>.env</code> file. For a new or reset login, use the password set by your administrator.</p>
+        </details>
+      </div>
+      <div class="note"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M6.5 8V6a3.5 3.5 0 0 1 7 0v2m-3.5 3v3"/></svg>Access is based on your account permissions.</div>
+    </section>
+    <div class="art" aria-hidden="true"></div>
+  </main>
+</body>
+</html>

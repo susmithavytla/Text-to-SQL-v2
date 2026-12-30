@@ -1,0 +1,102 @@
+{
+  "requestId": "edb65754-10ff-4100-9a36-88fb966022da",
+  "status": "COMPLETED",
+  "httpStatus": 200,
+  "code": "OK",
+  "message": "disbursed value (sum) came to 920000.",
+  "model": "offline",
+  "domainId": "banking",
+  "version": 1,
+  "originalQuestion": "What was the total disbursed value in January 2026?",
+  "normalizedQuestion": "What was the total disbursed value in January 2026?",
+  "interpretation": {
+    "metrics": [
+      "disbursed value"
+    ],
+    "dimensions": [],
+    "filters": [
+      "loans.disbursed_on IS NOT NULL",
+      "loans.disbursed_on GTE 2026-01-01",
+      "loans.disbursed_on LT 2026-02-01"
+    ],
+    "period": "2026-01-01 inclusive to 2026-02-01 exclusive",
+    "assumptions": [
+      "Limited to your signed-in scope."
+    ]
+  },
+  "sql": "SELECT COALESCE(SUM(loans.principal), 0) AS total FROM banking.loans WHERE (loans.disbursed_on IS NOT NULL AND loans.disbursed_on >= :p0 AND loans.disbursed_on < :p1)",
+  "parameters": {
+    "p1": "2026-02-01",
+    "p0": "2026-01-01"
+  },
+  "tablesUsed": [
+    "loans"
+  ],
+  "relationshipsUsed": [],
+  "businessDefinitionsApplied": [
+    "loan_value"
+  ],
+  "result": {
+    "columns": [
+      "total"
+    ],
+    "rows": [
+      [
+        920000
+      ]
+    ],
+    "rowCount": 1,
+    "truncated": false
+  },
+  "explanation": {
+    "queryRationale": "Used loans for disbursed value. Filters applied to loans.disbursed_on. 2026-01-01 inclusive to 2026-02-01 exclusive. Sum original principal once per issued loan in the period. Rank loan types by total descending and then type ascending for ties.",
+    "resultSummary": "disbursed value (sum) came to 920000.",
+    "limitations": []
+  },
+  "confidence": {
+    "score": 1,
+    "level": "HIGH",
+    "factors": {
+      "periodEvidence": 1,
+      "metricEvidence": 1,
+      "metadata": 1,
+      "validatedSql": 1,
+      "execution": 1
+    },
+    "reasonCodes": [
+      "CATALOG_TERM_MATCH",
+      "PERIOD_CHECKED_OR_ABSENT",
+      "METADATA_VERIFIED",
+      "SQL_APPROVED",
+      "QUERY_COMPLETED"
+    ],
+    "explanation": "The score combines wording evidence with metadata, SQL and execution checks. It does not estimate a probability of correctness."
+  },
+  "relevance": {
+    "score": 1,
+    "level": "HIGH",
+    "factors": {
+      "filtersAndPeriod": 1,
+      "grouping": 1,
+      "coverage": 1,
+      "metric": 1
+    },
+    "reasonCodes": [
+      "REQUEST_MATCHED"
+    ],
+    "explanation": "Compare the interpreted metric, grouping and period with your question. Coverage falls for truncated or unavailable results."
+  },
+  "warnings": [],
+  "execution": {
+    "durationMs": 17,
+    "returnedRows": 1,
+    "truncated": false,
+    "executed": true,
+    "sqlValidated": true,
+    "modelCalls": 0,
+    "cacheHit": true,
+    "cacheType": "SEMANTIC",
+    "embeddingCalls": 0
+  },
+  "followUpExamples": []
+}

@@ -1,0 +1,459 @@
+{
+  "mode": "offline",
+  "database": "isolated PostgreSQL, banking v1",
+  "comparison": "Order-independent rows, preserving duplicates",
+  "checks": [
+    {
+      "case": "01",
+      "login": "employee",
+      "question": "Did we meet our deposit target in January 2026?",
+      "source": "recorded intent",
+      "expected": [
+        [
+          20000,
+          25000,
+          80,
+          false
+        ]
+      ],
+      "actual": [
+        [
+          20000.0,
+          25000.0,
+          80.0,
+          false
+        ]
+      ],
+      "columns": [
+        "actual",
+        "target",
+        "percent_met",
+        "met"
+      ],
+      "sql": "SELECT COALESCE(SUM(deposits.amount), 0) AS actual, monthly_targets.target AS target, CASE WHEN monthly_targets.target > 0 THEN ROUND(100.0 * COALESCE(SUM(deposits.amount), 0) / monthly_targets.target, 2) END AS percent_met, CASE WHEN monthly_targets.target > 0 THEN COALESCE(SUM(deposits.amount), 0) >= monthly_targets.target END AS met FROM banking.branches LEFT OUTER JOIN banking.accounts ON (accounts.bank_id = branches.bank_id AND accounts.branch_id = branches.branch_id) LEFT OUTER JOIN banking.deposits ON (deposits.bank_id = accounts.bank_id AND deposits.account_id = accounts.account_id AND deposits.status = :p0 AND deposits.posted_on >= :p1 AND deposits.posted_on < :p2) LEFT OUTER JOIN banking.monthly_targets ON (monthly_targets.bank_id = branches.bank_id AND monthly_targets.branch_id = branches.branch_id AND monthly_targets.month_start = :p3 AND monthly_targets.metric = :p4) GROUP BY monthly_targets.target",
+      "parameters": {
+        "p3": "2026-01-01",
+        "p4": "DEPOSIT_AMOUNT",
+        "p0": "POSTED",
+        "p1": "2026-01-01",
+        "p2": "2026-02-01"
+      },
+      "warnings": [],
+      "requestId": "c2d0674c-1528-45df-8cb3-038f03a0eb01",
+      "passed": true
+    },
+    {
+      "case": "02",
+      "login": "employee",
+      "question": "Did we meet our loan target in January 2026?",
+      "source": "recorded intent",
+      "expected": [
+        [
+          4,
+          4,
+          100,
+          true
+        ]
+      ],
+      "actual": [
+        [
+          4,
+          4.0,
+          100.0,
+          true
+        ]
+      ],
+      "columns": [
+        "actual",
+        "target",
+        "percent_met",
+        "met"
+      ],
+      "sql": "SELECT count(loans.disbursed_on) AS actual, monthly_targets.target AS target, CASE WHEN monthly_targets.target > 0 THEN ROUND(100.0 * count(loans.disbursed_on) / monthly_targets.target, 2) END AS percent_met, CASE WHEN monthly_targets.target > 0 THEN count(loans.disbursed_on) >= monthly_targets.target END AS met FROM banking.branches LEFT OUTER JOIN banking.loans ON (loans.bank_id = branches.bank_id AND loans.branch_id = branches.branch_id AND loans.disbursed_on IS NOT NULL AND loans.disbursed_on >= :p0 AND loans.disbursed_on < :p1) LEFT OUTER JOIN banking.monthly_targets ON (monthly_targets.bank_id = branches.bank_id AND monthly_targets.branch_id = branches.branch_id AND monthly_targets.month_start = :p2 AND monthly_targets.metric = :p3) GROUP BY monthly_targets.target",
+      "parameters": {
+        "p3": "LOAN_COUNT",
+        "p0": "2026-01-01",
+        "p1": "2026-02-01",
+        "p2": "2026-01-01"
+      },
+      "warnings": [],
+      "requestId": "0d583aff-9dd1-4134-9290-42162a803743",
+      "passed": true
+    },
+    {
+      "case": "03",
+      "login": "employee2",
+      "question": "Did we meet our loan target in January 2026?",
+      "source": "recorded intent",
+      "expected": [
+        [
+          1,
+          0,
+          null,
+          null
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          0.0,
+          null,
+          null
+        ]
+      ],
+      "columns": [
+        "actual",
+        "target",
+        "percent_met",
+        "met"
+      ],
+      "sql": "SELECT count(loans.disbursed_on) AS actual, monthly_targets.target AS target, CASE WHEN monthly_targets.target > 0 THEN ROUND(100.0 * count(loans.disbursed_on) / monthly_targets.target, 2) END AS percent_met, CASE WHEN monthly_targets.target > 0 THEN count(loans.disbursed_on) >= monthly_targets.target END AS met FROM banking.branches LEFT OUTER JOIN banking.loans ON (loans.bank_id = branches.bank_id AND loans.branch_id = branches.branch_id AND loans.disbursed_on IS NOT NULL AND loans.disbursed_on >= :p0 AND loans.disbursed_on < :p1) LEFT OUTER JOIN banking.monthly_targets ON (monthly_targets.bank_id = branches.bank_id AND monthly_targets.branch_id = branches.branch_id AND monthly_targets.month_start = :p2 AND monthly_targets.metric = :p3) GROUP BY monthly_targets.target",
+      "parameters": {
+        "p3": "LOAN_COUNT",
+        "p0": "2026-01-01",
+        "p1": "2026-02-01",
+        "p2": "2026-01-01"
+      },
+      "warnings": [
+        "A required value was missing or zero. The calculation is unavailable."
+      ],
+      "requestId": "bcc6ceb7-9f4c-40c9-bef8-97126b749c7a",
+      "passed": true
+    },
+    {
+      "case": "04",
+      "login": "employee2",
+      "question": "Did we meet our loan target in February 2026?",
+      "source": "recorded intent",
+      "expected": [
+        [
+          0,
+          null,
+          null,
+          null
+        ]
+      ],
+      "actual": [
+        [
+          0,
+          null,
+          null,
+          null
+        ]
+      ],
+      "columns": [
+        "actual",
+        "target",
+        "percent_met",
+        "met"
+      ],
+      "sql": "SELECT count(loans.disbursed_on) AS actual, monthly_targets.target AS target, CASE WHEN monthly_targets.target > 0 THEN ROUND(100.0 * count(loans.disbursed_on) / monthly_targets.target, 2) END AS percent_met, CASE WHEN monthly_targets.target > 0 THEN count(loans.disbursed_on) >= monthly_targets.target END AS met FROM banking.branches LEFT OUTER JOIN banking.loans ON (loans.bank_id = branches.bank_id AND loans.branch_id = branches.branch_id AND loans.disbursed_on IS NOT NULL AND loans.disbursed_on >= :p0 AND loans.disbursed_on < :p1) LEFT OUTER JOIN banking.monthly_targets ON (monthly_targets.bank_id = branches.bank_id AND monthly_targets.branch_id = branches.branch_id AND monthly_targets.month_start = :p2 AND monthly_targets.metric = :p3) GROUP BY monthly_targets.target",
+      "parameters": {
+        "p3": "LOAN_COUNT",
+        "p0": "2026-02-01",
+        "p1": "2026-03-01",
+        "p2": "2026-02-01"
+      },
+      "warnings": [
+        "A required value was missing or zero. The calculation is unavailable."
+      ],
+      "requestId": "136fdb5b-23a4-4def-9a62-2ed70703c401",
+      "passed": true
+    },
+    {
+      "case": "05",
+      "login": "customer",
+      "question": "Show my overdue EMIs as of 2026-01-31",
+      "source": "recorded intent",
+      "expected": [
+        [
+          "HOME",
+          1,
+          "2026-01-15",
+          6000
+        ]
+      ],
+      "actual": [
+        [
+          "HOME",
+          1,
+          "2026-01-15",
+          6000.0
+        ]
+      ],
+      "columns": [
+        "kind",
+        "emi_no",
+        "due_on",
+        "remaining"
+      ],
+      "sql": "SELECT loans.kind, installments.emi_no, installments.due_on, GREATEST(installments.amount_due - COALESCE(SUM(emi_payments.amount), 0), 0) AS remaining FROM banking.installments JOIN banking.loans ON (installments.bank_id = loans.bank_id AND installments.loan_id = loans.loan_id) LEFT OUTER JOIN banking.emi_payments ON (emi_payments.bank_id = installments.bank_id AND emi_payments.loan_id = installments.loan_id AND emi_payments.emi_no = installments.emi_no AND emi_payments.status = :p0 AND emi_payments.posted_on <= :p1) WHERE installments.due_on < :p2 GROUP BY loans.kind, installments.emi_no, installments.due_on, installments.amount_due, installments.bank_id, installments.loan_id HAVING GREATEST(installments.amount_due - COALESCE(SUM(emi_payments.amount), 0), 0) > 0 ORDER BY loans.kind ASC, installments.emi_no ASC, installments.due_on ASC",
+      "parameters": {
+        "p0": "POSTED",
+        "p1": "2026-01-31",
+        "p2": "2026-01-31"
+      },
+      "warnings": [],
+      "requestId": "bcdab912-80d3-4557-a380-5e73acb165e6",
+      "passed": true
+    },
+    {
+      "case": "06",
+      "login": "customer",
+      "question": "Show my overdue EMIs as of 2026-02-01",
+      "source": "test-only date adjustment",
+      "expected": [
+        [
+          "HOME",
+          1,
+          "2026-01-15",
+          6000
+        ],
+        [
+          "CARD",
+          1,
+          "2026-01-31",
+          2000
+        ]
+      ],
+      "actual": [
+        [
+          "CARD",
+          1,
+          "2026-01-31",
+          2000.0
+        ],
+        [
+          "HOME",
+          1,
+          "2026-01-15",
+          6000.0
+        ]
+      ],
+      "columns": [
+        "kind",
+        "emi_no",
+        "due_on",
+        "remaining"
+      ],
+      "sql": "SELECT loans.kind, installments.emi_no, installments.due_on, GREATEST(installments.amount_due - COALESCE(SUM(emi_payments.amount), 0), 0) AS remaining FROM banking.installments JOIN banking.loans ON (installments.bank_id = loans.bank_id AND installments.loan_id = loans.loan_id) LEFT OUTER JOIN banking.emi_payments ON (emi_payments.bank_id = installments.bank_id AND emi_payments.loan_id = installments.loan_id AND emi_payments.emi_no = installments.emi_no AND emi_payments.status = :p0 AND emi_payments.posted_on <= :p1) WHERE installments.due_on < :p2 GROUP BY loans.kind, installments.emi_no, installments.due_on, installments.amount_due, installments.bank_id, installments.loan_id HAVING GREATEST(installments.amount_due - COALESCE(SUM(emi_payments.amount), 0), 0) > 0 ORDER BY loans.kind ASC, installments.emi_no ASC, installments.due_on ASC",
+      "parameters": {
+        "p0": "POSTED",
+        "p1": "2026-02-01",
+        "p2": "2026-02-01"
+      },
+      "warnings": [],
+      "requestId": "4b1f29a1-a0e9-40d8-b520-65177b9e20f1",
+      "passed": true
+    },
+    {
+      "case": "07",
+      "login": "customer",
+      "question": "Show my overdue EMIs as of 2026-02-03",
+      "source": "test-only date adjustment",
+      "expected": [
+        [
+          "CARD",
+          1,
+          "2026-01-31",
+          2000
+        ]
+      ],
+      "actual": [
+        [
+          "CARD",
+          1,
+          "2026-01-31",
+          2000.0
+        ]
+      ],
+      "columns": [
+        "kind",
+        "emi_no",
+        "due_on",
+        "remaining"
+      ],
+      "sql": "SELECT loans.kind, installments.emi_no, installments.due_on, GREATEST(installments.amount_due - COALESCE(SUM(emi_payments.amount), 0), 0) AS remaining FROM banking.installments JOIN banking.loans ON (installments.bank_id = loans.bank_id AND installments.loan_id = loans.loan_id) LEFT OUTER JOIN banking.emi_payments ON (emi_payments.bank_id = installments.bank_id AND emi_payments.loan_id = installments.loan_id AND emi_payments.emi_no = installments.emi_no AND emi_payments.status = :p0 AND emi_payments.posted_on <= :p1) WHERE installments.due_on < :p2 GROUP BY loans.kind, installments.emi_no, installments.due_on, installments.amount_due, installments.bank_id, installments.loan_id HAVING GREATEST(installments.amount_due - COALESCE(SUM(emi_payments.amount), 0), 0) > 0 ORDER BY loans.kind ASC, installments.emi_no ASC, installments.due_on ASC",
+      "parameters": {
+        "p0": "POSTED",
+        "p1": "2026-02-03",
+        "p2": "2026-02-03"
+      },
+      "warnings": [],
+      "requestId": "1087b53c-e567-4751-a935-9140d9932ca4",
+      "passed": true
+    },
+    {
+      "case": "08",
+      "login": "customer",
+      "question": "Show my overdue EMIs as of 2026-02-16",
+      "source": "test-only date adjustment",
+      "expected": [
+        [
+          "HOME",
+          2,
+          "2026-02-15",
+          10000
+        ],
+        [
+          "CARD",
+          1,
+          "2026-01-31",
+          2000
+        ]
+      ],
+      "actual": [
+        [
+          "CARD",
+          1,
+          "2026-01-31",
+          2000.0
+        ],
+        [
+          "HOME",
+          2,
+          "2026-02-15",
+          10000.0
+        ]
+      ],
+      "columns": [
+        "kind",
+        "emi_no",
+        "due_on",
+        "remaining"
+      ],
+      "sql": "SELECT loans.kind, installments.emi_no, installments.due_on, GREATEST(installments.amount_due - COALESCE(SUM(emi_payments.amount), 0), 0) AS remaining FROM banking.installments JOIN banking.loans ON (installments.bank_id = loans.bank_id AND installments.loan_id = loans.loan_id) LEFT OUTER JOIN banking.emi_payments ON (emi_payments.bank_id = installments.bank_id AND emi_payments.loan_id = installments.loan_id AND emi_payments.emi_no = installments.emi_no AND emi_payments.status = :p0 AND emi_payments.posted_on <= :p1) WHERE installments.due_on < :p2 GROUP BY loans.kind, installments.emi_no, installments.due_on, installments.amount_due, installments.bank_id, installments.loan_id HAVING GREATEST(installments.amount_due - COALESCE(SUM(emi_payments.amount), 0), 0) > 0 ORDER BY loans.kind ASC, installments.emi_no ASC, installments.due_on ASC",
+      "parameters": {
+        "p0": "POSTED",
+        "p1": "2026-02-16",
+        "p2": "2026-02-16"
+      },
+      "warnings": [],
+      "requestId": "acee5422-dded-490c-b82c-51aa36059bec",
+      "passed": true
+    },
+    {
+      "case": "09a",
+      "login": "customer",
+      "question": "Show my joint account balance",
+      "source": "recorded intent",
+      "expected": [
+        [
+          "SAVINGS",
+          45000,
+          "2026-02-28"
+        ]
+      ],
+      "actual": [
+        [
+          "SAVINGS",
+          45000.0,
+          "2026-02-28"
+        ]
+      ],
+      "columns": [
+        "kind",
+        "balance",
+        "balance_as_of"
+      ],
+      "sql": "SELECT accounts.kind, accounts.balance, accounts.balance_as_of FROM banking.accounts JOIN banking.account_holders ON (account_holders.bank_id = accounts.bank_id AND account_holders.account_id = accounts.account_id) WHERE (accounts.status = :p0 AND account_holders.role <> :p1) ORDER BY accounts.kind ASC, accounts.balance ASC, accounts.balance_as_of ASC",
+      "parameters": {
+        "p0": "OPEN",
+        "p1": "SOLE"
+      },
+      "warnings": [],
+      "requestId": "18cf8de2-87c8-453e-9910-6904a945331a",
+      "passed": true
+    },
+    {
+      "case": "09b",
+      "login": "customer2",
+      "question": "Show my joint account balance",
+      "source": "recorded intent",
+      "expected": [
+        [
+          "SAVINGS",
+          45000,
+          "2026-02-28"
+        ]
+      ],
+      "actual": [
+        [
+          "SAVINGS",
+          45000.0,
+          "2026-02-28"
+        ]
+      ],
+      "columns": [
+        "kind",
+        "balance",
+        "balance_as_of"
+      ],
+      "sql": "SELECT accounts.kind, accounts.balance, accounts.balance_as_of FROM banking.accounts JOIN banking.account_holders ON (account_holders.bank_id = accounts.bank_id AND account_holders.account_id = accounts.account_id) WHERE (accounts.status = :p0 AND account_holders.role <> :p1) ORDER BY accounts.kind ASC, accounts.balance ASC, accounts.balance_as_of ASC",
+      "parameters": {
+        "p0": "OPEN",
+        "p1": "SOLE"
+      },
+      "warnings": [],
+      "requestId": "a0a5a527-89d0-4839-895c-3c8a9740463d",
+      "passed": true
+    },
+    {
+      "case": "10a",
+      "login": "customer",
+      "question": "What was the total deposit amount in January 2026?",
+      "source": "recorded intent",
+      "expected": [
+        [
+          15000
+        ]
+      ],
+      "actual": [
+        [
+          15000.0
+        ]
+      ],
+      "columns": [
+        "total"
+      ],
+      "sql": "SELECT COALESCE(SUM(deposits.amount), 0) AS total FROM banking.deposits WHERE (deposits.status = :p0 AND deposits.posted_on >= :p1 AND deposits.posted_on < :p2)",
+      "parameters": {
+        "p0": "POSTED",
+        "p1": "2026-01-01",
+        "p2": "2026-02-01"
+      },
+      "warnings": [],
+      "requestId": "dd562217-62fc-4929-a635-413daed60161",
+      "passed": true
+    },
+    {
+      "case": "10b",
+      "login": "customer",
+      "question": "Only savings accounts.",
+      "source": "recorded intent",
+      "expected": [
+        [
+          15000
+        ]
+      ],
+      "actual": [
+        [
+          15000.0
+        ]
+      ],
+      "columns": [
+        "total"
+      ],
+      "sql": "SELECT COALESCE(SUM(deposits.amount), 0) AS total FROM banking.deposits JOIN banking.accounts ON (deposits.bank_id = accounts.bank_id AND deposits.account_id = accounts.account_id) WHERE (deposits.status = :p0 AND deposits.posted_on >= :p1 AND deposits.posted_on < :p2 AND accounts.kind = :p3)",
+      "parameters": {
+        "p3": "SAVINGS",
+        "p0": "POSTED",
+        "p1": "2026-01-01",
+        "p2": "2026-02-01"
+      },
+      "warnings": [],
+      "requestId": "b7f4340b-16af-4575-8a7a-23ccb9a18d15",
+      "passed": true
+    }
+  ]
+}

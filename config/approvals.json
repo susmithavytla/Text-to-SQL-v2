@@ -1,0 +1,361 @@
+{
+  "banking": {
+    "publishers": [
+      "admin"
+    ],
+    "sourceRef": "banking_read",
+    "schema": "banking",
+    "columns": {
+      "branches": [
+        "bank_id",
+        "branch_id",
+        "name"
+      ],
+      "customers": [
+        "bank_id",
+        "customer_id",
+        "name"
+      ],
+      "accounts": [
+        "bank_id",
+        "account_id",
+        "branch_id",
+        "kind",
+        "status",
+        "opened_on",
+        "balance",
+        "balance_as_of",
+        "matures_on",
+        "annual_rate_pct",
+        "monthly_contribution"
+      ],
+      "account_holders": [
+        "bank_id",
+        "account_id",
+        "customer_id",
+        "role"
+      ],
+      "deposits": [
+        "bank_id",
+        "deposit_id",
+        "account_id",
+        "posted_on",
+        "amount",
+        "status"
+      ],
+      "cards": [
+        "bank_id",
+        "card_id",
+        "customer_id",
+        "branch_id",
+        "last4",
+        "payment_account_id"
+      ],
+      "card_payments": [
+        "bank_id",
+        "payment_id",
+        "card_id",
+        "posted_on",
+        "amount",
+        "status"
+      ],
+      "loans": [
+        "bank_id",
+        "loan_id",
+        "branch_id",
+        "borrower_id",
+        "kind",
+        "card_id",
+        "disbursed_on",
+        "principal"
+      ],
+      "installments": [
+        "bank_id",
+        "loan_id",
+        "emi_no",
+        "due_on",
+        "amount_due"
+      ],
+      "emi_payments": [
+        "bank_id",
+        "payment_id",
+        "loan_id",
+        "emi_no",
+        "posted_on",
+        "amount",
+        "status"
+      ],
+      "monthly_targets": [
+        "bank_id",
+        "branch_id",
+        "month_start",
+        "metric",
+        "target"
+      ]
+    },
+    "sensitive": [
+      "branches.bank_id",
+      "branches.branch_id",
+      "branches.name",
+      "customers.bank_id",
+      "customers.customer_id",
+      "customers.name",
+      "accounts.bank_id",
+      "accounts.account_id",
+      "accounts.branch_id",
+      "account_holders.bank_id",
+      "account_holders.account_id",
+      "account_holders.customer_id",
+      "deposits.bank_id",
+      "deposits.deposit_id",
+      "deposits.account_id",
+      "cards.bank_id",
+      "cards.card_id",
+      "cards.customer_id",
+      "cards.branch_id",
+      "cards.last4",
+      "cards.payment_account_id",
+      "card_payments.bank_id",
+      "card_payments.payment_id",
+      "card_payments.card_id",
+      "loans.bank_id",
+      "loans.loan_id",
+      "loans.branch_id",
+      "loans.borrower_id",
+      "loans.card_id",
+      "installments.bank_id",
+      "installments.loan_id",
+      "emi_payments.bank_id",
+      "emi_payments.payment_id",
+      "emi_payments.loan_id",
+      "monthly_targets.bank_id",
+      "monthly_targets.branch_id"
+    ],
+    "security": {
+      "tenantColumn": "bank_id",
+      "tenantClaim": "tenantId",
+      "maximumRows": 200,
+      "roles": [
+        {
+          "role": "CUSTOMER",
+          "mode": "DETAIL_AND_AGGREGATE",
+          "scopeClaim": "subjectId",
+          "grants": [
+            {
+              "table": "customers",
+              "scopeColumn": "customers.customer_id",
+              "via": []
+            },
+            {
+              "table": "loans",
+              "scopeColumn": "loans.borrower_id",
+              "via": []
+            },
+            {
+              "table": "installments",
+              "scopeColumn": "loans.borrower_id",
+              "via": [
+                "installments_to_loans"
+              ]
+            },
+            {
+              "table": "emi_payments",
+              "scopeColumn": "loans.borrower_id",
+              "via": [
+                "emi_payments_to_installments",
+                "installments_to_loans"
+              ]
+            },
+            {
+              "table": "cards",
+              "scopeColumn": "cards.customer_id",
+              "via": []
+            },
+            {
+              "table": "card_payments",
+              "scopeColumn": "cards.customer_id",
+              "via": [
+                "card_payments_to_cards"
+              ]
+            },
+            {
+              "table": "account_holders",
+              "scopeColumn": "account_holders.customer_id",
+              "via": []
+            },
+            {
+              "table": "accounts",
+              "scopeColumn": "account_holders.customer_id",
+              "via": [
+                "account_holders_to_accounts"
+              ]
+            },
+            {
+              "table": "deposits",
+              "scopeColumn": "account_holders.customer_id",
+              "via": [
+                "deposits_to_accounts",
+                "account_holders_to_accounts"
+              ]
+            }
+          ]
+        },
+        {
+          "role": "EMPLOYEE",
+          "mode": "AGGREGATE_ONLY",
+          "scopeClaim": "unitId",
+          "grants": [
+            {
+              "table": "branches",
+              "scopeColumn": "branches.branch_id",
+              "via": []
+            },
+            {
+              "table": "loans",
+              "scopeColumn": "loans.branch_id",
+              "via": []
+            },
+            {
+              "table": "accounts",
+              "scopeColumn": "accounts.branch_id",
+              "via": []
+            },
+            {
+              "table": "deposits",
+              "scopeColumn": "accounts.branch_id",
+              "via": [
+                "deposits_to_accounts"
+              ]
+            },
+            {
+              "table": "monthly_targets",
+              "scopeColumn": "monthly_targets.branch_id",
+              "via": []
+            }
+          ],
+          "allowedGroupings": [
+            "month",
+            "loans.kind",
+            "monthly_targets.metric"
+          ]
+        }
+      ]
+    }
+  },
+  "travel": {
+    "publishers": [
+      "admin"
+    ],
+    "sourceRef": "travel_read",
+    "schema": "travel",
+    "columns": {
+      "travelers": [
+        "org_key",
+        "traveler_no",
+        "display_name"
+      ],
+      "bookings": [
+        "org_key",
+        "booking_no",
+        "guest_no",
+        "booked_on",
+        "status"
+      ]
+    },
+    "sensitive": [
+      "travelers.org_key",
+      "travelers.traveler_no",
+      "travelers.display_name",
+      "bookings.org_key",
+      "bookings.booking_no",
+      "bookings.guest_no"
+    ],
+    "security": {
+      "tenantColumn": "org_key",
+      "tenantClaim": "tenantId",
+      "maximumRows": 200,
+      "roles": [
+        {
+          "role": "TRAVELER",
+          "mode": "DETAIL_AND_AGGREGATE",
+          "scopeClaim": "subjectId",
+          "grants": [
+            {
+              "table": "travelers",
+              "scopeColumn": "travelers.traveler_no",
+              "via": []
+            },
+            {
+              "table": "bookings",
+              "scopeColumn": "bookings.guest_no",
+              "via": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "library": {
+    "publishers": [
+      "admin"
+    ],
+    "sourceRef": "library_read",
+    "schema": "library",
+    "columns": {
+      "books": [
+        "network_id",
+        "site_id",
+        "book_no",
+        "genre"
+      ],
+      "checkouts": [
+        "network_id",
+        "site_id",
+        "checkout_no",
+        "book_no",
+        "checked_out_on",
+        "returned_on",
+        "status",
+        "channel"
+      ]
+    },
+    "sensitive": [
+      "books.network_id",
+      "books.site_id",
+      "books.book_no",
+      "checkouts.network_id",
+      "checkouts.site_id",
+      "checkouts.checkout_no",
+      "checkouts.book_no"
+    ],
+    "security": {
+      "tenantColumn": "network_id",
+      "tenantClaim": "tenantId",
+      "maximumRows": 100,
+      "roles": [
+        {
+          "role": "LIBRARIAN",
+          "mode": "AGGREGATE_ONLY",
+          "scopeClaim": "unitId",
+          "grants": [
+            {
+              "table": "books",
+              "scopeColumn": "books.site_id",
+              "via": []
+            },
+            {
+              "table": "checkouts",
+              "scopeColumn": "checkouts.site_id",
+              "via": []
+            }
+          ],
+          "allowedGroupings": [
+            "month",
+            "checkouts.channel",
+            "books.genre"
+          ]
+        }
+      ]
+    }
+  }
+}

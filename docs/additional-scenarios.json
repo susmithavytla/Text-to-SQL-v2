@@ -1,0 +1,326 @@
+[
+  {
+    "id": "database-timeout",
+    "domain": "banking",
+    "catalogVersion": 1,
+    "expectedRowsAfterRelease": "4",
+    "user": "employee",
+    "question": "How many loans did we issue in January 2026?",
+    "setup": "In a disposable banking v1 database only, hold an exclusive lock on banking.loans in a separate transaction until the preflight lock wait times out. Roll back the lock transaction.",
+    "expectedStatus": "ERROR",
+    "expectedHttpStatus": 503,
+    "expectedExecution": false,
+    "expectedValidation": true,
+    "tables": [
+      "loans"
+    ],
+    "rules": [
+      "issued_loans"
+    ],
+    "assertion": "SQL validation passed. The preflight must stop before answer execution. Return DATABASE_ERROR without SQL, bindings, database detail or rows. On release, the next request must miss the cache and return 4.",
+    "actual": {
+      "requestId": "c184451c-f8bb-4bed-a142-145f3d2064fc",
+      "status": "ERROR",
+      "httpStatus": 503,
+      "code": "DATABASE_ERROR",
+      "message": "The database could not complete this request. Report the request ID.",
+      "model": "offline",
+      "domainId": "banking",
+      "version": 1,
+      "originalQuestion": "[withheld]",
+      "normalizedQuestion": "",
+      "interpretation": {
+        "metrics": [],
+        "dimensions": [],
+        "filters": [],
+        "period": "",
+        "assumptions": []
+      },
+      "sql": "",
+      "parameters": {},
+      "tablesUsed": [],
+      "relationshipsUsed": [],
+      "businessDefinitionsApplied": [],
+      "result": {
+        "columns": [],
+        "rows": [],
+        "rowCount": 0,
+        "truncated": false
+      },
+      "explanation": {
+        "queryRationale": "",
+        "resultSummary": "The database could not complete this request. Report the request ID.",
+        "limitations": []
+      },
+      "confidence": {
+        "score": 0.0,
+        "level": "LOW",
+        "factors": {
+          "completeAnswer": 0.0
+        },
+        "reasonCodes": [
+          "DATABASE_ERROR"
+        ],
+        "explanation": "No approved result was returned."
+      },
+      "relevance": {
+        "score": 0.0,
+        "level": "LOW",
+        "factors": {
+          "completeAnswer": 0.0
+        },
+        "reasonCodes": [
+          "DATABASE_ERROR"
+        ],
+        "explanation": "No approved result was returned."
+      },
+      "warnings": [],
+      "execution": {
+        "durationMs": 1047,
+        "returnedRows": 0,
+        "truncated": false,
+        "executed": false,
+        "sqlValidated": true,
+        "modelCalls": 1,
+        "cacheHit": false,
+        "cacheType": "NONE",
+        "embeddingCalls": 0
+      },
+      "followUpExamples": []
+    },
+    "afterRelease": {
+      "requestId": "be6099c9-2e20-421a-9531-5f71fb9cf680",
+      "status": "COMPLETED",
+      "httpStatus": 200,
+      "code": "OK",
+      "message": "new loans (count) came to 4.",
+      "model": "offline",
+      "domainId": "banking",
+      "version": 1,
+      "originalQuestion": "How many loans did we issue in January 2026?",
+      "normalizedQuestion": "How many loans did we issue in January 2026?",
+      "interpretation": {
+        "metrics": [
+          "new loans"
+        ],
+        "dimensions": [],
+        "filters": [
+          "loans.disbursed_on IS NOT NULL",
+          "loans.disbursed_on GTE 2026-01-01",
+          "loans.disbursed_on LT 2026-02-01"
+        ],
+        "period": "2026-01-01 inclusive to 2026-02-01 exclusive",
+        "assumptions": [
+          "Limited to your signed-in scope."
+        ]
+      },
+      "sql": "SELECT count(*) AS total FROM banking.loans WHERE (loans.disbursed_on IS NOT NULL AND loans.disbursed_on >= :p0 AND loans.disbursed_on < :p1)",
+      "parameters": {
+        "p0": "2026-01-01",
+        "p1": "2026-02-01"
+      },
+      "tablesUsed": [
+        "loans"
+      ],
+      "relationshipsUsed": [],
+      "businessDefinitionsApplied": [
+        "issued_loans"
+      ],
+      "result": {
+        "columns": [
+          "total"
+        ],
+        "rows": [
+          [
+            4
+          ]
+        ],
+        "rowCount": 1,
+        "truncated": false
+      },
+      "explanation": {
+        "queryRationale": "Used loans for new loans. Filters applied to loans.disbursed_on. 2026-01-01 inclusive to 2026-02-01 exclusive. Count each loan once on first disbursement, including card loans. Ignore loans awaiting disbursement. Use the issuing branch for branch reports.",
+        "resultSummary": "new loans (count) came to 4.",
+        "limitations": []
+      },
+      "confidence": {
+        "score": 0.86,
+        "level": "MEDIUM",
+        "factors": {
+          "periodEvidence": 1.0,
+          "execution": 1.0,
+          "validatedSql": 1.0,
+          "metadata": 1.0,
+          "metricEvidence": 0.6
+        },
+        "reasonCodes": [
+          "INFERRED_TERM",
+          "PERIOD_CHECKED_OR_ABSENT",
+          "METADATA_VERIFIED",
+          "SQL_APPROVED",
+          "QUERY_COMPLETED"
+        ],
+        "explanation": "The score combines wording evidence with metadata, SQL and execution checks. It does not estimate a probability of correctness."
+      },
+      "relevance": {
+        "score": 0.93,
+        "level": "HIGH",
+        "factors": {
+          "filtersAndPeriod": 1.0,
+          "metric": 0.8,
+          "coverage": 1.0,
+          "grouping": 1.0
+        },
+        "reasonCodes": [
+          "REQUEST_MATCHED",
+          "INFERRED_TERM"
+        ],
+        "explanation": "Compare the interpreted metric, grouping and period with your question. Coverage falls for truncated or unavailable results."
+      },
+      "warnings": [],
+      "execution": {
+        "durationMs": 30,
+        "returnedRows": 1,
+        "truncated": false,
+        "executed": true,
+        "sqlValidated": true,
+        "modelCalls": 1,
+        "cacheHit": false,
+        "cacheType": "NONE",
+        "embeddingCalls": 0
+      },
+      "followUpExamples": [
+        "What about February?",
+        "Break that down by loan type."
+      ]
+    }
+  },
+  {
+    "id": "row-limit",
+    "domain": "banking",
+    "catalogVersion": 2,
+    "expectedRows": "AUTO|2026-01-24|150000",
+    "expectedTruncated": true,
+    "user": "customer",
+    "question": "Show my loans",
+    "setup": "Publish the banking v1 catalog as version 2 with security.maximumRows set to 1. Keep v1 definitions unchanged.",
+    "expectedStatus": "COMPLETED",
+    "expectedHttpStatus": 200,
+    "expectedExecution": true,
+    "tables": [
+      "loans"
+    ],
+    "rules": [],
+    "assertion": "Return exactly one permitted loan, mark result and execution truncated, warn the user and reduce relevance.",
+    "actual": {
+      "requestId": "f5e3732e-0b8f-4d9e-8b0b-c03d14aa0ed9",
+      "status": "COMPLETED",
+      "httpStatus": 200,
+      "code": "OK",
+      "message": "Showing 1 matching record in your authorized scope.",
+      "model": "offline",
+      "domainId": "banking",
+      "version": 2,
+      "originalQuestion": "Show my loans",
+      "normalizedQuestion": "Show my loans",
+      "interpretation": {
+        "metrics": [
+          "loans"
+        ],
+        "dimensions": [
+          "loans.kind",
+          "loans.disbursed_on",
+          "loans.principal"
+        ],
+        "filters": [
+          "loans.disbursed_on IS NOT NULL"
+        ],
+        "period": "All available dates",
+        "assumptions": [
+          "Limited to your signed-in scope.",
+          "No date range was requested."
+        ]
+      },
+      "sql": "SELECT loans.kind, loans.disbursed_on, loans.principal FROM banking.loans WHERE loans.disbursed_on IS NOT NULL ORDER BY loans.kind ASC, loans.disbursed_on ASC, loans.principal ASC",
+      "parameters": {},
+      "tablesUsed": [
+        "loans"
+      ],
+      "relationshipsUsed": [],
+      "businessDefinitionsApplied": [],
+      "result": {
+        "columns": [
+          "kind",
+          "disbursed_on",
+          "principal"
+        ],
+        "rows": [
+          [
+            "AUTO",
+            "2026-01-24",
+            150000.0
+          ]
+        ],
+        "rowCount": 1,
+        "truncated": true
+      },
+      "explanation": {
+        "queryRationale": "Used loans for loans. Filters applied to loans.disbursed_on.",
+        "resultSummary": "Showing 1 matching record in your authorized scope.",
+        "limitations": [
+          "The row limit was reached. Narrow your question to see a smaller result."
+        ]
+      },
+      "confidence": {
+        "score": 1.0,
+        "level": "HIGH",
+        "factors": {
+          "periodEvidence": 1.0,
+          "execution": 1.0,
+          "validatedSql": 1.0,
+          "metadata": 1.0,
+          "metricEvidence": 1.0
+        },
+        "reasonCodes": [
+          "CATALOG_TERM_MATCH",
+          "PERIOD_CHECKED_OR_ABSENT",
+          "METADATA_VERIFIED",
+          "SQL_APPROVED",
+          "QUERY_COMPLETED"
+        ],
+        "explanation": "The score combines wording evidence with metadata, SQL and execution checks. It does not estimate a probability of correctness."
+      },
+      "relevance": {
+        "score": 0.85,
+        "level": "MEDIUM",
+        "factors": {
+          "filtersAndPeriod": 1.0,
+          "metric": 1.0,
+          "coverage": 0.25,
+          "grouping": 1.0
+        },
+        "reasonCodes": [
+          "ROW_LIMIT"
+        ],
+        "explanation": "Compare the interpreted metric, grouping and period with your question. Coverage falls for truncated or unavailable results."
+      },
+      "warnings": [
+        "The row limit was reached. Narrow your question to see a smaller result."
+      ],
+      "execution": {
+        "durationMs": 32,
+        "returnedRows": 1,
+        "truncated": true,
+        "executed": true,
+        "sqlValidated": true,
+        "modelCalls": 1,
+        "cacheHit": false,
+        "cacheType": "NONE",
+        "embeddingCalls": 0
+      },
+      "followUpExamples": [
+        "Only credit card loans."
+      ]
+    }
+  }
+]

@@ -1,0 +1,141 @@
+{
+  "domain": {
+    "id": "travel",
+    "name": "Travel reservations"
+  },
+  "version": 1,
+  "sourceRef": "travel_read",
+  "dialect": "POSTGRESQL",
+  "schema": "travel",
+  "tables": [
+    {
+      "name": "travelers",
+      "description": "One traveler registered with one organization.",
+      "synonyms": ["guests"],
+      "primaryKey": ["org_key", "traveler_no"],
+      "columns": [
+        {
+          "name": "org_key",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Organization boundary",
+          "sensitive": true
+        },
+        {
+          "name": "traveler_no",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Traveler reference",
+          "sensitive": true
+        },
+        {
+          "name": "display_name",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Name shown to the traveler",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "bookings",
+      "description": "One reservation with its current confirmation status.",
+      "synonyms": ["reservations"],
+      "primaryKey": ["org_key", "booking_no"],
+      "columns": [
+        {
+          "name": "org_key",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Organization boundary",
+          "sensitive": true
+        },
+        {
+          "name": "booking_no",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Reservation reference",
+          "sensitive": true
+        },
+        {
+          "name": "guest_no",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Traveler who owns the booking",
+          "sensitive": true
+        },
+        {
+          "name": "booked_on",
+          "type": "DATE",
+          "nullable": false,
+          "description": "Booking creation date",
+          "sensitive": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Current record status",
+          "sensitive": false,
+          "values": ["CONFIRMED", "CANCELLED"]
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "bookings_to_travelers",
+      "fromTable": "bookings",
+      "fromColumns": ["org_key", "guest_no"],
+      "toTable": "travelers",
+      "toColumns": ["org_key", "traveler_no"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    }
+  ],
+  "businessDefinitions": [
+    {
+      "id": "confirmed_bookings",
+      "category": "AGGREGATION",
+      "term": "confirmed bookings",
+      "synonyms": ["confirmed reservations"],
+      "roles": ["TRAVELER"],
+      "definition": "Count each booking created in the requested period once if its current status is CONFIRMED. Cancelled reservations do not count.",
+      "table": "bookings",
+      "grain": ["org_key", "booking_no"],
+      "aggregation": "COUNT",
+      "dateColumn": "booked_on",
+      "filters": [
+        {
+          "column": "status",
+          "op": "EQ",
+          "value": "CONFIRMED"
+        }
+      ]
+    }
+  ],
+  "security": {
+    "tenantColumn": "org_key",
+    "tenantClaim": "tenantId",
+    "maximumRows": 200,
+    "roles": [
+      {
+        "role": "TRAVELER",
+        "mode": "DETAIL_AND_AGGREGATE",
+        "scopeClaim": "subjectId",
+        "grants": [
+          {
+            "table": "travelers",
+            "scopeColumn": "travelers.traveler_no",
+            "via": []
+          },
+          {
+            "table": "bookings",
+            "scopeColumn": "bookings.guest_no",
+            "via": []
+          }
+        ]
+      }
+    ]
+  }
+}

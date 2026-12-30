@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Ask your data · Text to SQL</title>
+  <link rel="icon" href="/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/session.css">
+  <script defer src="/session.js"></script>
+  <link rel="stylesheet" href="/ask.css">
+  <script defer src="/overview.js"></script>
+  <script defer src="/ask.js"></script>
+</head>
+<body>
+  <header>
+    <div class="bar wrap">
+      <strong class="brand"><img src="/brand.svg" alt="" width="32" height="32">Text to SQL</strong>
+      <div class="profile">
+        <span id="identity"></span>
+        <button id="logout" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h12m-5-5 5 5-5 5"/></svg>Sign out
+        </button>
+      </div>
+    </div>
+  </header>
+  <p id="sign-out-error" role="alert" class="wrap" hidden>Could not sign out. Check the connection and try again.</p>
+  <main class="wrap">
+    <section id="overview" aria-label="Banking overview" hidden>
+      <div class="overview-heading">
+        <div>
+          <h1 id="overview-title"></h1>
+          <p id="overview-caption"></p>
+        </div>
+        <button type="button" id="reload-overview">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 7m2-14v7h-7"/></svg>Refresh
+        </button>
+      </div>
+      <div id="overview-data"></div>
+      <p id="overview-message" role="status" hidden></p>
+    </section>
+    <div class="heading">
+      <h1 id="question-title">Ask your data</h1>
+      <p id="context"></p>
+    </div>
+
+    <form id="composer">
+      <div id="follow-up-context" hidden>
+        <div><strong>Following up on</strong> <span id="follow-up-label"></span></div>
+        <button type="button" id="new-question" aria-controls="question">Start a new question</button>
+      </div>
+      <label class="visually-hidden" id="question-label" for="question">Your question</label>
+      <textarea id="question" required disabled rows="2" maxlength="500" autocomplete="off" spellcheck="false"
+        placeholder="Ask a question in plain English…" aria-describedby="privacy"></textarea>
+      <div class="actions">
+        <p id="privacy">Leave out passwords, names and account numbers.</p>
+        <button type="submit" id="ask" disabled aria-keyshortcuts="Meta+Enter Control+Enter">
+          <span id="ask-label">Ask question</span>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 10h14m-6-6 6 6-6 6"/>
+          </svg>
+        </button>
+      </div>
+    </form>
+    <div id="examples-panel" hidden>
+      <button type="button" id="toggle-examples" aria-expanded="true" aria-controls="examples">
+        Try an example
+      </button>
+      <div id="examples"></div>
+    </div>
+
+    <div id="feedback" role="status" aria-atomic="true">
+      <span id="status">Loading your workspace…</span>
+      <span id="query-state"></span>
+      <span id="message"></span>
+    </div>
+    <div id="clarification" hidden>
+      <button id="revise" type="button" aria-controls="question">Edit question</button>
+      <span>Include the missing detail and submit your question again.</span>
+    </div>
+    <button id="refresh" type="button" hidden>Check again</button>
+    <noscript>Enable JavaScript to ask questions.</noscript>
+
+    <article id="response" hidden aria-label="Query response">
+      <section id="answer" hidden>
+        <div class="result-heading">
+          <h2>Result</h2>
+          <p id="execution"></p>
+        </div>
+        <p id="summary"></p>
+        <div id="result" role="region" aria-label="Result table" tabindex="0"></div>
+        <button id="follow-up" type="button" aria-controls="composer" hidden>
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 3v6a4 4 0 0 0 4 4h8m-4-4 4 4-4 4"/>
+          </svg>
+          Ask a follow-up
+        </button>
+      </section>
+      <ul id="warnings" aria-label="Warnings and limitations" hidden></ul>
+      <div class="explain" id="analysis" hidden>
+        <h2>How the answer was calculated</h2>
+        <p id="rationale"></p>
+        <dl id="interpretation"></dl>
+        <details id="evidence-details">
+          <summary>Business rules and sources</summary>
+          <dl id="evidence"></dl>
+        </details>
+        <details id="query-details">
+          <summary>Generated SQL and parameters</summary>
+          <pre id="sql" tabindex="0"></pre>
+          <dl id="parameters"></dl>
+        </details>
+      </div>
+      <details id="quality" hidden>
+        <summary>
+          <span id="confidence"></span>
+          <span id="relevance"></span>
+        </summary>
+        <p id="score-guide">These scores summarize checks on a scale of 0 to 1. A high score can still accompany a misunderstood question.</p>
+        <div id="factors"></div>
+      </details>
+      <p id="request-id"></p>
+    </article>
+  </main>
+</body>
+</html>

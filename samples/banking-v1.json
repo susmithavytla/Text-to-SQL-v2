@@ -1,0 +1,932 @@
+{
+  "domain": {
+    "id": "banking",
+    "name": "Retail banking"
+  },
+  "version": 1,
+  "sourceRef": "banking_read",
+  "dialect": "POSTGRESQL",
+  "schema": "banking",
+  "tables": [
+    {
+      "name": "branches",
+      "description": "One operating branch within a bank.",
+      "synonyms": [],
+      "primaryKey": ["bank_id", "branch_id"],
+      "columns": [
+        {
+          "name": "bank_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Bank boundary",
+          "sensitive": true
+        },
+        {
+          "name": "branch_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Branch reference",
+          "sensitive": true
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Display name, not unique",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "customers",
+      "description": "One customer within a bank. Names can repeat.",
+      "synonyms": [],
+      "primaryKey": ["bank_id", "customer_id"],
+      "columns": [
+        {
+          "name": "bank_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Bank boundary",
+          "sensitive": true
+        },
+        {
+          "name": "customer_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Customer reference",
+          "sensitive": true
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Display name, not unique",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "accounts",
+      "description": "One account and its latest balance, including fixed and recurring deposits.",
+      "synonyms": ["bank accounts"],
+      "primaryKey": ["bank_id", "account_id"],
+      "columns": [
+        {
+          "name": "bank_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Bank boundary",
+          "sensitive": true
+        },
+        {
+          "name": "account_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Account reference",
+          "sensitive": true
+        },
+        {
+          "name": "branch_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Branch reference",
+          "sensitive": true
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Product type",
+          "sensitive": false,
+          "values": ["SAVINGS", "CURRENT", "FIXED_DEPOSIT", "RECURRING_DEPOSIT"]
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Current record status",
+          "sensitive": false,
+          "values": ["OPEN", "CLOSED"]
+        },
+        {
+          "name": "opened_on",
+          "type": "DATE",
+          "nullable": false,
+          "description": "Account opening date",
+          "sensitive": false
+        },
+        {
+          "name": "balance",
+          "type": "NUMERIC(18,2)",
+          "nullable": false,
+          "description": "Latest balance in INR",
+          "sensitive": false
+        },
+        {
+          "name": "balance_as_of",
+          "type": "DATE",
+          "nullable": false,
+          "description": "Balance snapshot date",
+          "sensitive": false
+        },
+        {
+          "name": "matures_on",
+          "type": "DATE",
+          "nullable": true,
+          "description": "Deposit maturity date",
+          "sensitive": false
+        },
+        {
+          "name": "annual_rate_pct",
+          "type": "NUMERIC(7,4)",
+          "nullable": true,
+          "description": "Annual rate as a percentage",
+          "sensitive": false
+        },
+        {
+          "name": "monthly_contribution",
+          "type": "NUMERIC(18,2)",
+          "nullable": true,
+          "description": "Monthly recurring deposit in INR",
+          "sensitive": false
+        }
+      ]
+    },
+    {
+      "name": "account_holders",
+      "description": "One customer’s ownership role on one account. A joint account has multiple rows.",
+      "synonyms": ["holders"],
+      "primaryKey": ["bank_id", "account_id", "customer_id"],
+      "columns": [
+        {
+          "name": "bank_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Bank boundary",
+          "sensitive": true
+        },
+        {
+          "name": "account_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Account reference",
+          "sensitive": true
+        },
+        {
+          "name": "customer_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Customer reference",
+          "sensitive": true
+        },
+        {
+          "name": "role",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "SOLE, PRIMARY or JOINT holder",
+          "sensitive": false,
+          "values": ["SOLE", "PRIMARY", "JOINT"]
+        }
+      ]
+    },
+    {
+      "name": "deposits",
+      "description": "One incoming deposit transaction, including reversals. Excludes account openings as a separate measure.",
+      "synonyms": [],
+      "primaryKey": ["bank_id", "deposit_id"],
+      "columns": [
+        {
+          "name": "bank_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Bank boundary",
+          "sensitive": true
+        },
+        {
+          "name": "deposit_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Deposit transaction reference",
+          "sensitive": true
+        },
+        {
+          "name": "account_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Account reference",
+          "sensitive": true
+        },
+        {
+          "name": "posted_on",
+          "type": "DATE",
+          "nullable": false,
+          "description": "Posting date",
+          "sensitive": false
+        },
+        {
+          "name": "amount",
+          "type": "NUMERIC(18,2)",
+          "nullable": false,
+          "description": "Amount in INR",
+          "sensitive": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Current record status",
+          "sensitive": false,
+          "values": ["POSTED", "REVERSED"]
+        }
+      ]
+    },
+    {
+      "name": "cards",
+      "description": "One card held by one customer. Its default repayment account is optional.",
+      "synonyms": ["credit cards"],
+      "primaryKey": ["bank_id", "card_id"],
+      "columns": [
+        {
+          "name": "bank_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Bank boundary",
+          "sensitive": true
+        },
+        {
+          "name": "card_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Card reference",
+          "sensitive": true
+        },
+        {
+          "name": "customer_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Customer reference",
+          "sensitive": true
+        },
+        {
+          "name": "branch_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Branch reference",
+          "sensitive": true
+        },
+        {
+          "name": "last4",
+          "type": "VARCHAR(4)",
+          "nullable": false,
+          "description": "Last four digits only",
+          "sensitive": true
+        },
+        {
+          "name": "payment_account_id",
+          "type": "BIGINT",
+          "nullable": true,
+          "description": "Default repayment account",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "card_payments",
+      "description": "One payment against a credit card bill.",
+      "synonyms": ["card bill payments"],
+      "primaryKey": ["bank_id", "payment_id"],
+      "columns": [
+        {
+          "name": "bank_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Bank boundary",
+          "sensitive": true
+        },
+        {
+          "name": "payment_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Payment reference",
+          "sensitive": true
+        },
+        {
+          "name": "card_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Card reference",
+          "sensitive": true
+        },
+        {
+          "name": "posted_on",
+          "type": "DATE",
+          "nullable": false,
+          "description": "Posting date",
+          "sensitive": false
+        },
+        {
+          "name": "amount",
+          "type": "NUMERIC(18,2)",
+          "nullable": false,
+          "description": "Amount in INR",
+          "sensitive": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Current record status",
+          "sensitive": false,
+          "values": ["POSTED", "REVERSED"]
+        }
+      ]
+    },
+    {
+      "name": "loans",
+      "description": "One loan for one borrower. A null disbursement date means it has not been issued.",
+      "synonyms": ["borrowing"],
+      "primaryKey": ["bank_id", "loan_id"],
+      "columns": [
+        {
+          "name": "bank_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Bank boundary",
+          "sensitive": true
+        },
+        {
+          "name": "loan_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Loan reference",
+          "sensitive": true
+        },
+        {
+          "name": "branch_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Branch reference",
+          "sensitive": true
+        },
+        {
+          "name": "borrower_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Customer who took this loan",
+          "sensitive": true
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Product type",
+          "sensitive": false,
+          "values": ["HOME", "PERSONAL", "AUTO", "CARD"]
+        },
+        {
+          "name": "card_id",
+          "type": "BIGINT",
+          "nullable": true,
+          "description": "Card reference",
+          "sensitive": true
+        },
+        {
+          "name": "disbursed_on",
+          "type": "DATE",
+          "nullable": true,
+          "description": "First disbursement date",
+          "sensitive": false
+        },
+        {
+          "name": "principal",
+          "type": "NUMERIC(18,2)",
+          "nullable": false,
+          "description": "Original principal in INR",
+          "sensitive": false
+        }
+      ]
+    },
+    {
+      "name": "installments",
+      "description": "One scheduled EMI on one loan, uniquely numbered within the loan.",
+      "synonyms": ["EMI", "EMIs"],
+      "primaryKey": ["bank_id", "loan_id", "emi_no"],
+      "columns": [
+        {
+          "name": "bank_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Bank boundary",
+          "sensitive": true
+        },
+        {
+          "name": "loan_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Loan reference",
+          "sensitive": true
+        },
+        {
+          "name": "emi_no",
+          "type": "INTEGER",
+          "nullable": false,
+          "description": "Installment number within the loan",
+          "sensitive": false
+        },
+        {
+          "name": "due_on",
+          "type": "DATE",
+          "nullable": false,
+          "description": "Contractual due date",
+          "sensitive": false
+        },
+        {
+          "name": "amount_due",
+          "type": "NUMERIC(18,2)",
+          "nullable": false,
+          "description": "Scheduled installment amount in INR",
+          "sensitive": false
+        }
+      ]
+    },
+    {
+      "name": "emi_payments",
+      "description": "One payment allocation to one scheduled EMI. Partial payments are possible.",
+      "synonyms": ["installment payments"],
+      "primaryKey": ["bank_id", "payment_id"],
+      "columns": [
+        {
+          "name": "bank_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Bank boundary",
+          "sensitive": true
+        },
+        {
+          "name": "payment_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Payment reference",
+          "sensitive": true
+        },
+        {
+          "name": "loan_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Loan reference",
+          "sensitive": true
+        },
+        {
+          "name": "emi_no",
+          "type": "INTEGER",
+          "nullable": false,
+          "description": "Installment number within the loan",
+          "sensitive": false
+        },
+        {
+          "name": "posted_on",
+          "type": "DATE",
+          "nullable": false,
+          "description": "Posting date",
+          "sensitive": false
+        },
+        {
+          "name": "amount",
+          "type": "NUMERIC(18,2)",
+          "nullable": false,
+          "description": "Amount in INR",
+          "sensitive": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Current record status",
+          "sensitive": false,
+          "values": ["POSTED", "REVERSED"]
+        }
+      ]
+    },
+    {
+      "name": "monthly_targets",
+      "description": "One target per branch, calendar month and metric.",
+      "synonyms": [],
+      "primaryKey": ["bank_id", "branch_id", "month_start", "metric"],
+      "columns": [
+        {
+          "name": "bank_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Bank boundary",
+          "sensitive": true
+        },
+        {
+          "name": "branch_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Branch reference",
+          "sensitive": true
+        },
+        {
+          "name": "month_start",
+          "type": "DATE",
+          "nullable": false,
+          "description": "First calendar day of the target month",
+          "sensitive": false
+        },
+        {
+          "name": "metric",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "LOAN_COUNT or DEPOSIT_AMOUNT",
+          "sensitive": false,
+          "values": ["LOAN_COUNT", "DEPOSIT_AMOUNT"]
+        },
+        {
+          "name": "target",
+          "type": "NUMERIC(18,2)",
+          "nullable": false,
+          "description": "Planned count or amount in INR",
+          "sensitive": false
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "accounts_to_branches",
+      "fromTable": "accounts",
+      "fromColumns": ["bank_id", "branch_id"],
+      "toTable": "branches",
+      "toColumns": ["bank_id", "branch_id"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    },
+    {
+      "id": "account_holders_to_accounts",
+      "fromTable": "account_holders",
+      "fromColumns": ["bank_id", "account_id"],
+      "toTable": "accounts",
+      "toColumns": ["bank_id", "account_id"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    },
+    {
+      "id": "account_holders_to_customers",
+      "fromTable": "account_holders",
+      "fromColumns": ["bank_id", "customer_id"],
+      "toTable": "customers",
+      "toColumns": ["bank_id", "customer_id"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    },
+    {
+      "id": "deposits_to_accounts",
+      "fromTable": "deposits",
+      "fromColumns": ["bank_id", "account_id"],
+      "toTable": "accounts",
+      "toColumns": ["bank_id", "account_id"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    },
+    {
+      "id": "cards_to_customers",
+      "fromTable": "cards",
+      "fromColumns": ["bank_id", "customer_id"],
+      "toTable": "customers",
+      "toColumns": ["bank_id", "customer_id"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    },
+    {
+      "id": "cards_to_branches",
+      "fromTable": "cards",
+      "fromColumns": ["bank_id", "branch_id"],
+      "toTable": "branches",
+      "toColumns": ["bank_id", "branch_id"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    },
+    {
+      "id": "cards_to_account_holders",
+      "fromTable": "cards",
+      "fromColumns": ["bank_id", "payment_account_id", "customer_id"],
+      "toTable": "account_holders",
+      "toColumns": ["bank_id", "account_id", "customer_id"],
+      "type": "MANY_TO_ONE",
+      "optional": true
+    },
+    {
+      "id": "card_payments_to_cards",
+      "fromTable": "card_payments",
+      "fromColumns": ["bank_id", "card_id"],
+      "toTable": "cards",
+      "toColumns": ["bank_id", "card_id"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    },
+    {
+      "id": "loans_to_branches",
+      "fromTable": "loans",
+      "fromColumns": ["bank_id", "branch_id"],
+      "toTable": "branches",
+      "toColumns": ["bank_id", "branch_id"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    },
+    {
+      "id": "loans_to_customers",
+      "fromTable": "loans",
+      "fromColumns": ["bank_id", "borrower_id"],
+      "toTable": "customers",
+      "toColumns": ["bank_id", "customer_id"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    },
+    {
+      "id": "loans_to_cards",
+      "fromTable": "loans",
+      "fromColumns": ["bank_id", "card_id", "borrower_id"],
+      "toTable": "cards",
+      "toColumns": ["bank_id", "card_id", "customer_id"],
+      "type": "MANY_TO_ONE",
+      "optional": true
+    },
+    {
+      "id": "installments_to_loans",
+      "fromTable": "installments",
+      "fromColumns": ["bank_id", "loan_id"],
+      "toTable": "loans",
+      "toColumns": ["bank_id", "loan_id"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    },
+    {
+      "id": "emi_payments_to_installments",
+      "fromTable": "emi_payments",
+      "fromColumns": ["bank_id", "loan_id", "emi_no"],
+      "toTable": "installments",
+      "toColumns": ["bank_id", "loan_id", "emi_no"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    },
+    {
+      "id": "monthly_targets_to_branches",
+      "fromTable": "monthly_targets",
+      "fromColumns": ["bank_id", "branch_id"],
+      "toTable": "branches",
+      "toColumns": ["bank_id", "branch_id"],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    }
+  ],
+  "businessDefinitions": [
+    {
+      "id": "issued_loans",
+      "category": "AGGREGATION",
+      "term": "new loans",
+      "synonyms": ["loans issued", "disbursed loans"],
+      "roles": ["CUSTOMER", "EMPLOYEE"],
+      "definition": "Count each loan once on first disbursement, including card loans. Ignore loans awaiting disbursement. Use the issuing branch for branch reports.",
+      "table": "loans",
+      "grain": ["bank_id", "loan_id"],
+      "aggregation": "COUNT",
+      "dateColumn": "disbursed_on",
+      "filters": [
+        {
+          "column": "disbursed_on",
+          "op": "IS_NOT_NULL"
+        }
+      ]
+    },
+    {
+      "id": "loan_value",
+      "category": "AGGREGATION",
+      "term": "disbursed value",
+      "synonyms": ["principal issued"],
+      "roles": ["EMPLOYEE"],
+      "definition": "Sum original principal once per issued loan in the period. Rank loan types by total descending and then type ascending for ties.",
+      "table": "loans",
+      "grain": ["bank_id", "loan_id"],
+      "aggregation": "SUM",
+      "valueColumn": "principal",
+      "dateColumn": "disbursed_on",
+      "filters": [
+        {
+          "column": "disbursed_on",
+          "op": "IS_NOT_NULL"
+        }
+      ]
+    },
+    {
+      "id": "posted_inflows",
+      "category": "AGGREGATION",
+      "term": "deposit transactions",
+      "synonyms": ["posted deposits", "deposit amount"],
+      "roles": ["CUSTOMER", "EMPLOYEE"],
+      "definition": "Count posted transactions or sum their INR amounts, once per deposit. Use the account branch. A joint account must not multiply a deposit.",
+      "table": "deposits",
+      "grain": ["bank_id", "deposit_id"],
+      "aggregation": "COUNT_OR_SUM",
+      "valueColumn": "amount",
+      "dateColumn": "posted_on",
+      "filters": [
+        {
+          "column": "status",
+          "op": "EQ",
+          "value": "POSTED"
+        }
+      ],
+      "joins": ["deposits_to_accounts"]
+    },
+    {
+      "id": "deposit_openings",
+      "category": "AGGREGATION",
+      "term": "deposit accounts opened",
+      "synonyms": ["new fixed deposits", "new recurring deposits"],
+      "roles": ["CUSTOMER", "EMPLOYEE"],
+      "definition": "Count each fixed or recurring deposit account once by opening date. Restrict to the named product if specified.",
+      "table": "accounts",
+      "grain": ["bank_id", "account_id"],
+      "aggregation": "COUNT",
+      "dateColumn": "opened_on",
+      "filters": [
+        {
+          "column": "kind",
+          "op": "IN",
+          "value": ["FIXED_DEPOSIT", "RECURRING_DEPOSIT"]
+        }
+      ]
+    },
+    {
+      "id": "target_rate",
+      "category": "DERIVED",
+      "term": "target achievement",
+      "synonyms": ["target met", "target attainment", "monthly targets"],
+      "roles": ["EMPLOYEE"],
+      "definition": "Aggregate actuals by bank, branch and calendar month first. Compare each measure to its own monthly target. Return 100 times actual divided by target. Equality meets target. Preserve the actual and show unavailable for the rate and outcome if target is absent or zero.",
+      "table": "monthly_targets",
+      "grain": ["bank_id", "branch_id", "month_start", "metric"],
+      "numerators": {
+        "LOAN_COUNT": "issued_loans",
+        "DEPOSIT_AMOUNT": "posted_inflows"
+      },
+      "denominator": "target",
+      "periodUnit": "MONTH",
+      "dateColumn": "month_start",
+      "joins": ["monthly_targets_to_branches", "accounts_to_branches", "loans_to_branches", "deposits_to_accounts"]
+    },
+    {
+      "id": "emi_as_of",
+      "category": "TEMPORAL",
+      "term": "unpaid installment",
+      "synonyms": ["EMI balance", "remaining EMI"],
+      "roles": ["CUSTOMER"],
+      "definition": "For each scheduled installment subtract the sum of POSTED allocations through the requested date inclusive from amount_due, floored at zero. Include installments with no payments. Exclude card bill payments.",
+      "table": "installments",
+      "grain": ["bank_id", "loan_id", "emi_no"],
+      "joins": ["installments_to_loans", "emi_payments_to_installments"],
+      "eventTable": "emi_payments",
+      "dateColumn": "due_on",
+      "eventDateColumn": "posted_on",
+      "eventStatus": "POSTED",
+      "dateComparison": "LTE"
+    },
+    {
+      "id": "overdue",
+      "category": "CLASSIFICATION",
+      "term": "overdue installment",
+      "synonyms": ["overdue EMI", "past due EMI"],
+      "roles": ["CUSTOMER"],
+      "definition": "An installment is overdue only when due_on is before the as-of date and the unpaid amount on that date is positive.",
+      "table": "installments",
+      "requires": ["emi_as_of"],
+      "dateComparison": "LT",
+      "compareToZero": "GT"
+    },
+    {
+      "id": "deposit_choice",
+      "category": "AMBIGUITY",
+      "term": "deposits",
+      "synonyms": ["how many deposits"],
+      "roles": ["CUSTOMER", "EMPLOYEE"],
+      "definition": "When the question does not distinguish incoming transactions from account openings, ask the user to choose before SQL generation.",
+      "choices": ["posted_inflows", "deposit_openings"],
+      "clarification": "Do you mean posted deposit transactions or newly opened fixed and recurring deposit accounts?"
+    },
+    {
+      "id": "bill_payments",
+      "category": "AGGREGATION",
+      "term": "posted credit card payments",
+      "synonyms": ["card bills paid"],
+      "roles": ["CUSTOMER"],
+      "definition": "Sum or count POSTED credit card bill payments once per payment by posting date. Exclude reversals and EMI allocations.",
+      "table": "card_payments",
+      "grain": ["bank_id", "payment_id"],
+      "aggregation": "COUNT_OR_SUM",
+      "valueColumn": "amount",
+      "dateColumn": "posted_on",
+      "filters": [
+        {
+          "column": "status",
+          "op": "EQ",
+          "value": "POSTED"
+        }
+      ],
+      "joins": ["card_payments_to_cards"]
+    }
+  ],
+  "security": {
+    "tenantColumn": "bank_id",
+    "tenantClaim": "tenantId",
+    "maximumRows": 200,
+    "roles": [
+      {
+        "role": "CUSTOMER",
+        "mode": "DETAIL_AND_AGGREGATE",
+        "scopeClaim": "subjectId",
+        "grants": [
+          {
+            "table": "customers",
+            "scopeColumn": "customers.customer_id",
+            "via": []
+          },
+          {
+            "table": "loans",
+            "scopeColumn": "loans.borrower_id",
+            "via": []
+          },
+          {
+            "table": "installments",
+            "scopeColumn": "loans.borrower_id",
+            "via": ["installments_to_loans"]
+          },
+          {
+            "table": "emi_payments",
+            "scopeColumn": "loans.borrower_id",
+            "via": ["emi_payments_to_installments", "installments_to_loans"]
+          },
+          {
+            "table": "cards",
+            "scopeColumn": "cards.customer_id",
+            "via": []
+          },
+          {
+            "table": "card_payments",
+            "scopeColumn": "cards.customer_id",
+            "via": ["card_payments_to_cards"]
+          },
+          {
+            "table": "account_holders",
+            "scopeColumn": "account_holders.customer_id",
+            "via": []
+          },
+          {
+            "table": "accounts",
+            "scopeColumn": "account_holders.customer_id",
+            "via": ["account_holders_to_accounts"]
+          },
+          {
+            "table": "deposits",
+            "scopeColumn": "account_holders.customer_id",
+            "via": ["deposits_to_accounts", "account_holders_to_accounts"]
+          }
+        ]
+      },
+      {
+        "role": "EMPLOYEE",
+        "mode": "AGGREGATE_ONLY",
+        "scopeClaim": "unitId",
+        "grants": [
+          {
+            "table": "branches",
+            "scopeColumn": "branches.branch_id",
+            "via": []
+          },
+          {
+            "table": "loans",
+            "scopeColumn": "loans.branch_id",
+            "via": []
+          },
+          {
+            "table": "accounts",
+            "scopeColumn": "accounts.branch_id",
+            "via": []
+          },
+          {
+            "table": "deposits",
+            "scopeColumn": "accounts.branch_id",
+            "via": ["deposits_to_accounts"]
+          },
+          {
+            "table": "monthly_targets",
+            "scopeColumn": "monthly_targets.branch_id",
+            "via": []
+          }
+        ],
+        "allowedGroupings": ["month", "loans.kind", "monthly_targets.metric"]
+      }
+    ]
+  }
+}

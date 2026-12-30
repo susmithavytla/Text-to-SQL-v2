@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Domain onboarding · Text to SQL</title>
+  <link rel="icon" href="/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/session.css">
+  <script defer src="/session.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+  <script defer src="/accounts.js"></script>
+</head>
+<body>
+  <header>
+    <div class="bar wrap">
+      <strong class="brand"><img src="/brand.svg" alt="" width="32" height="32">Text to SQL</strong>
+      <div class="profile">
+        <span id="identity">Administration</span>
+        <button id="logout" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h12m-5-5 5 5-5 5"/></svg>Sign out
+        </button>
+      </div>
+    </div>
+  </header>
+  <p id="sign-out-error" role="alert" class="wrap" hidden>Could not sign out. Check the connection and try again.</p>
+  <main class="wrap">
+    <div class="admin-heading">
+      <h1>Domain onboarding</h1>
+      <button type="button" id="manage-logins" class="secondary" aria-haspopup="dialog">Manage logins</button>
+    </div>
+    <p class="lead">Review a catalog before making it the active version for a domain.</p>
+
+    <div class="columns">
+      <section aria-labelledby="preview-title">
+        <h2 id="preview-title">Catalog preview</h2>
+        <div class="entry">
+          <label for="file">Upload a JSON file or choose a sample</label>
+          <div class="controls">
+            <label class="file-button">
+              Choose file
+              <input type="file" id="file" accept=".json,application/json" aria-label="Choose catalog file">
+            </label>
+            <select id="sample" aria-label="Choose a sample catalog">
+              <option value="">Select a sample…</option>
+              <option value="banking-v1.json">Retail banking v1</option>
+              <option value="banking-v2.json">Retail banking v2</option>
+              <option value="travel-v1.json">Travel reservations v1</option>
+              <option value="library-v1.json">Library circulation v1</option>
+            </select>
+          </div>
+        </div>
+        <div class="catalog" id="preview">
+          <p class="empty">Your file’s domain, tables and rules will appear here.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="active-title">
+        <h2 id="active-title">Active catalog</h2>
+        <form id="lookup-form" class="entry">
+          <label for="domain">Domain ID</label>
+          <div class="controls">
+            <input type="text" id="domain" placeholder="e.g. banking" required maxlength="63"
+                   autocomplete="off" spellcheck="false" autocapitalize="none">
+            <button class="secondary" id="lookup" type="submit">Check version</button>
+          </div>
+        </form>
+        <div class="catalog" id="active">
+          <p class="empty">Check a domain ID or load a preview to see its active version.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="decision">
+      <div class="feedback">
+        <p id="status" role="status" aria-atomic="true">Select a catalog to enable publishing.</p>
+        <p id="error" role="alert" aria-atomic="true"></p>
+      </div>
+      <button type="button" id="publish" disabled>Publish catalog</button>
+    </div>
+    <noscript>Enable JavaScript to publish catalogs and manage logins.</noscript>
+  </main>
+
+  <dialog id="accounts-dialog" aria-labelledby="accounts-title">
+    <h2 id="accounts-title">Manage logins</h2>
+    <p id="account-hint">Create a login for an existing subject or unit. Use the IDs from the selected domain.</p>
+    <form id="account-form" method="post" autocomplete="off">
+      <fieldset id="account-fields">
+        <label for="login-action">Action</label>
+        <select id="login-action" autofocus>
+          <option value="create">Create login</option>
+          <option value="password">Reset password</option>
+          <option value="disable">Disable login</option>
+          <option value="enable">Enable login</option>
+        </select>
+        <label for="account-name">Username</label>
+        <input id="account-name" type="text" required maxlength="31" pattern="[a-z][a-z0-9]{0,30}"
+               autocapitalize="none" spellcheck="false" autocomplete="off" aria-describedby="name-hint">
+        <small id="name-hint">Start with a lowercase letter. Use only lowercase letters and digits.</small>
+        <fieldset id="account-scope">
+          <label for="access-option">Domain and role</label>
+          <select id="access-option" required></select>
+          <div class="scope-ids">
+            <div>
+              <label for="tenant-id">Tenant ID</label>
+              <input id="tenant-id" type="text" required inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19">
+            </div>
+            <div>
+              <label for="scope-id" id="scope-label">Scope ID</label>
+              <input id="scope-id" type="text" required inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19">
+            </div>
+          </div>
+        </fieldset>
+        <div id="password-fields">
+          <label for="account-password">New password</label>
+          <input id="account-password" type="password" autocomplete="new-password" required
+                 minlength="12" maxlength="72" aria-describedby="password-hint">
+          <small id="password-hint">Use at least 12 characters and at most 72 UTF-8 bytes.</small>
+        </div>
+      </fieldset>
+      <div class="feedback">
+        <p id="account-status" role="status" aria-atomic="true"></p>
+        <p id="account-error" role="alert" aria-atomic="true"></p>
+      </div>
+      <div class="account-actions">
+        <button type="button" id="close-accounts">Close</button>
+        <button type="submit" id="save-account" disabled>Create login</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="catalog-summary">
+    <div class="title-row">
+      <h3 data-field="name"></h3>
+      <span class="version" data-field="version"></span>
+    </div>
+    <dl class="fields">
+      <dt>Domain ID</dt><dd data-field="id"></dd>
+      <dt>Data source</dt><dd data-field="source"></dd>
+      <dt>Schema</dt><dd data-field="schema"></dd>
+    </dl>
+    <dl class="counts">
+      <div><dt>Tables</dt><dd data-field="tables"></dd></div>
+      <div><dt>Relationships</dt><dd data-field="links"></dd></div>
+      <div><dt>Definitions</dt><dd data-field="rules"></dd></div>
+    </dl>
+    <details>
+      <summary>Business definitions</summary>
+      <dl class="definitions"></dl>
+    </details>
+    <details>
+      <summary>Catalog JSON</summary>
+      <pre tabindex="0"></pre>
+    </details>
+  </template>
+</body>
+</html>

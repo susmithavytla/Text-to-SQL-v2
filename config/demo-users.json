@@ -1,0 +1,50 @@
+[
+  {
+    "username": "customer",
+    "role": "CUSTOMER",
+    "tenantId": 1,
+    "subjectId": 101,
+    "unitId": null,
+    "domainId": "banking"
+  },
+  {
+    "username": "customer2",
+    "role": "CUSTOMER",
+    "tenantId": 1,
+    "subjectId": 102,
+    "unitId": null,
+    "domainId": "banking"
+  },
+  {
+    "username": "employee",
+    "role": "EMPLOYEE",
+    "tenantId": 1,
+    "subjectId": null,
+    "unitId": 10,
+    "domainId": "banking"
+  },
+  {
+    "username": "employee2",
+    "role": "EMPLOYEE",
+    "tenantId": 1,
+    "subjectId": null,
+    "unitId": 20,
+    "domainId": "banking"
+  },
+  {
+    "username": "traveler",
+    "role": "TRAVELER",
+    "tenantId": 7,
+    "subjectId": 11,
+    "unitId": null,
+    "domainId": "travel"
+  },
+  {
+    "username": "librarian",
+    "role": "LIBRARIAN",
+    "tenantId": 9,
+    "subjectId": null,
+    "unitId": 31,
+    "domainId": "library"
+  }
+]

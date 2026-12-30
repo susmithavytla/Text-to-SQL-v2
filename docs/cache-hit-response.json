@@ -1,0 +1,113 @@
+{
+  "requestId": "8489a43e-2adb-4513-8c40-4f11fe683f87",
+  "status": "COMPLETED",
+  "httpStatus": 200,
+  "code": "OK",
+  "message": "First of 2 groups shown, kind = HOME, total = 800000.",
+  "model": "offline",
+  "domainId": "banking",
+  "version": 1,
+  "originalQuestion": "Top 2 loan types by principal in January 2026",
+  "normalizedQuestion": "Top 2 loan types by principal in January 2026",
+  "interpretation": {
+    "metrics": [
+      "disbursed value"
+    ],
+    "dimensions": [
+      "loans.kind"
+    ],
+    "filters": [
+      "loans.disbursed_on IS NOT NULL",
+      "loans.disbursed_on GTE 2026-01-01",
+      "loans.disbursed_on LT 2026-02-01"
+    ],
+    "period": "2026-01-01 inclusive to 2026-02-01 exclusive",
+    "assumptions": [
+      "Limited to your signed-in scope."
+    ]
+  },
+  "sql": "SELECT loans.kind, COALESCE(SUM(loans.principal), 0) AS total FROM banking.loans WHERE (loans.disbursed_on IS NOT NULL AND loans.disbursed_on >= :p0 AND loans.disbursed_on < :p1) GROUP BY loans.kind ORDER BY total DESC, loans.kind ASC LIMIT :p2",
+  "parameters": {
+    "p0": "2026-01-01",
+    "p2": 2,
+    "p1": "2026-02-01"
+  },
+  "tablesUsed": [
+    "loans"
+  ],
+  "relationshipsUsed": [],
+  "businessDefinitionsApplied": [
+    "loan_value"
+  ],
+  "result": {
+    "columns": [
+      "kind",
+      "total"
+    ],
+    "rows": [
+      [
+        "HOME",
+        800000
+      ],
+      [
+        "PERSONAL",
+        100000
+      ]
+    ],
+    "rowCount": 2,
+    "truncated": false
+  },
+  "explanation": {
+    "queryRationale": "Used loans for disbursed value. Filters applied to loans.disbursed_on. 2026-01-01 inclusive to 2026-02-01 exclusive. Grouped by loans.kind. Requested at most 2 rows. Sum original principal once per issued loan in the period. Rank loan types by total descending and then type ascending for ties.",
+    "resultSummary": "First of 2 groups shown, kind = HOME, total = 800000.",
+    "limitations": []
+  },
+  "confidence": {
+    "score": 0.86,
+    "level": "MEDIUM",
+    "factors": {
+      "periodEvidence": 1,
+      "metricEvidence": 0.6,
+      "metadata": 1,
+      "validatedSql": 1,
+      "execution": 1
+    },
+    "reasonCodes": [
+      "INFERRED_TERM",
+      "PERIOD_CHECKED_OR_ABSENT",
+      "METADATA_VERIFIED",
+      "SQL_APPROVED",
+      "QUERY_COMPLETED"
+    ],
+    "explanation": "The score combines wording evidence with metadata, SQL and execution checks. It does not estimate a probability of correctness."
+  },
+  "relevance": {
+    "score": 0.89,
+    "level": "MEDIUM",
+    "factors": {
+      "filtersAndPeriod": 1,
+      "grouping": 0.8,
+      "coverage": 1,
+      "metric": 0.8
+    },
+    "reasonCodes": [
+      "REQUEST_MATCHED",
+      "INFERRED_TERM",
+      "INFERRED_GROUPING"
+    ],
+    "explanation": "Compare the interpreted metric, grouping and period with your question. Coverage falls for truncated or unavailable results."
+  },
+  "warnings": [],
+  "execution": {
+    "durationMs": 17,
+    "returnedRows": 2,
+    "truncated": false,
+    "executed": true,
+    "sqlValidated": true,
+    "modelCalls": 0,
+    "cacheHit": true,
+    "cacheType": "EXACT",
+    "embeddingCalls": 0
+  },
+  "followUpExamples": []
+}

@@ -1,0 +1,251 @@
+{
+  "domain": {
+    "id": "library",
+    "name": "Library circulation"
+  },
+  "version": 1,
+  "sourceRef": "library_read",
+  "dialect": "POSTGRESQL",
+  "schema": "library",
+  "tables": [
+    {
+      "name": "books",
+      "description": "One physical copy per location, classified by genre.",
+      "synonyms": [
+        "copies"
+      ],
+      "primaryKey": [
+        "network_id",
+        "site_id",
+        "book_no"
+      ],
+      "columns": [
+        {
+          "name": "network_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Library network boundary.",
+          "sensitive": true
+        },
+        {
+          "name": "site_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Library location within a network.",
+          "sensitive": true
+        },
+        {
+          "name": "book_no",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Copy number within a location.",
+          "sensitive": true
+        },
+        {
+          "name": "genre",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Shelf category of this copy.",
+          "sensitive": false,
+          "values": [
+            "HISTORY",
+            "SCIENCE",
+            "FICTION"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "checkouts",
+      "description": "One lending event for a physical copy. A later checkout of a returned copy creates a separate event.",
+      "synonyms": [
+        "borrowing events",
+        "circulation records"
+      ],
+      "primaryKey": [
+        "network_id",
+        "site_id",
+        "checkout_no"
+      ],
+      "columns": [
+        {
+          "name": "network_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Library network boundary.",
+          "sensitive": true
+        },
+        {
+          "name": "site_id",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Library location within a network.",
+          "sensitive": true
+        },
+        {
+          "name": "checkout_no",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Event reference within the location.",
+          "sensitive": true
+        },
+        {
+          "name": "book_no",
+          "type": "BIGINT",
+          "nullable": false,
+          "description": "Copy number within a location.",
+          "sensitive": true
+        },
+        {
+          "name": "checked_out_on",
+          "type": "DATE",
+          "nullable": false,
+          "description": "Date the copy was checked out.",
+          "sensitive": false
+        },
+        {
+          "name": "returned_on",
+          "type": "DATE",
+          "nullable": true,
+          "description": "Date a return was registered, absent for open and void events.",
+          "sensitive": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Current state of the lending event.",
+          "sensitive": false,
+          "values": [
+            "OPEN",
+            "RETURNED",
+            "VOID"
+          ]
+        },
+        {
+          "name": "channel",
+          "type": "TEXT",
+          "nullable": false,
+          "description": "Where checkout was recorded.",
+          "sensitive": false,
+          "values": [
+            "DESK",
+            "KIOSK"
+          ]
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "checkouts_to_books",
+      "fromTable": "checkouts",
+      "fromColumns": [
+        "network_id",
+        "site_id",
+        "book_no"
+      ],
+      "toTable": "books",
+      "toColumns": [
+        "network_id",
+        "site_id",
+        "book_no"
+      ],
+      "type": "MANY_TO_ONE",
+      "optional": false
+    }
+  ],
+  "businessDefinitions": [
+    {
+      "id": "open_checkouts",
+      "category": "AGGREGATION",
+      "term": "open checkouts",
+      "synonyms": [
+        "unreturned books",
+        "books still on loan"
+      ],
+      "roles": [
+        "LIBRARIAN"
+      ],
+      "definition": "Count each checkout made in the requested period once if it is still OPEN. Exclude returned and void events.",
+      "table": "checkouts",
+      "grain": [
+        "network_id",
+        "site_id",
+        "checkout_no"
+      ],
+      "aggregation": "COUNT",
+      "dateColumn": "checked_out_on",
+      "filters": [
+        {
+          "column": "status",
+          "op": "EQ",
+          "value": "OPEN"
+        }
+      ],
+      "joins": [
+        "checkouts_to_books"
+      ]
+    },
+    {
+      "id": "completed_returns",
+      "category": "AGGREGATION",
+      "term": "completed returns",
+      "synonyms": [
+        "books returned",
+        "returns recorded"
+      ],
+      "roles": [
+        "LIBRARIAN"
+      ],
+      "definition": "Count each RETURNED event once by the date the copy was returned, including copies checked out in an earlier period.",
+      "table": "checkouts",
+      "grain": [
+        "network_id",
+        "site_id",
+        "checkout_no"
+      ],
+      "aggregation": "COUNT",
+      "dateColumn": "returned_on",
+      "filters": [
+        {
+          "column": "status",
+          "op": "EQ",
+          "value": "RETURNED"
+        }
+      ],
+      "joins": [
+        "checkouts_to_books"
+      ]
+    }
+  ],
+  "security": {
+    "tenantColumn": "network_id",
+    "tenantClaim": "tenantId",
+    "maximumRows": 100,
+    "roles": [
+      {
+        "role": "LIBRARIAN",
+        "mode": "AGGREGATE_ONLY",
+        "scopeClaim": "unitId",
+        "grants": [
+          {
+            "table": "books",
+            "scopeColumn": "books.site_id",
+            "via": []
+          },
+          {
+            "table": "checkouts",
+            "scopeColumn": "checkouts.site_id",
+            "via": []
+          }
+        ],
+        "allowedGroupings": [
+          "month",
+          "checkouts.channel",
+          "books.genre"
+        ]
+      }
+    ]
+  }
+}

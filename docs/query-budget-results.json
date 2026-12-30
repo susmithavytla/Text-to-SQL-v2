@@ -1,0 +1,142 @@
+[
+  {
+    "requestId": "c3c227fe-cb35-47fa-9f3b-577064471d9f",
+    "status": "REJECTED",
+    "httpStatus": 429,
+    "code": "QUERY_RATE_LIMIT",
+    "message": "Too many reports. Try again in a minute.",
+    "model": "offline",
+    "domainId": "banking",
+    "version": 1,
+    "originalQuestion": "[withheld]",
+    "normalizedQuestion": "",
+    "interpretation": {
+      "metrics": [],
+      "dimensions": [],
+      "filters": [],
+      "period": "",
+      "assumptions": []
+    },
+    "sql": "",
+    "parameters": {},
+    "tablesUsed": [],
+    "relationshipsUsed": [],
+    "businessDefinitionsApplied": [],
+    "result": {
+      "columns": [],
+      "rows": [],
+      "rowCount": 0,
+      "truncated": false
+    },
+    "explanation": {
+      "queryRationale": "",
+      "resultSummary": "Too many reports. Try again in a minute.",
+      "limitations": []
+    },
+    "confidence": {
+      "score": 0.0,
+      "level": "LOW",
+      "factors": {
+        "completeAnswer": 0.0
+      },
+      "reasonCodes": [
+        "QUERY_RATE_LIMIT"
+      ],
+      "explanation": "No approved result was returned."
+    },
+    "relevance": {
+      "score": 0.0,
+      "level": "LOW",
+      "factors": {
+        "completeAnswer": 0.0
+      },
+      "reasonCodes": [
+        "QUERY_RATE_LIMIT"
+      ],
+      "explanation": "No approved result was returned."
+    },
+    "warnings": [],
+    "execution": {
+      "durationMs": 12,
+      "returnedRows": 0,
+      "truncated": false,
+      "executed": false,
+      "sqlValidated": false,
+      "modelCalls": 0,
+      "cacheHit": true,
+      "cacheType": "EXACT",
+      "embeddingCalls": 0
+    },
+    "followUpExamples": []
+  },
+  {
+    "requestId": "a526b7dc-b450-4b4f-9734-4f726f874b27",
+    "status": "REJECTED",
+    "httpStatus": 422,
+    "code": "QUERY_TOO_EXPENSIVE",
+    "message": "The report exceeds the query budget. Try a shorter date range or fewer groupings.",
+    "model": "offline",
+    "domainId": "banking",
+    "version": 2,
+    "originalQuestion": "[withheld]",
+    "normalizedQuestion": "",
+    "interpretation": {
+      "metrics": [],
+      "dimensions": [],
+      "filters": [],
+      "period": "",
+      "assumptions": []
+    },
+    "sql": "",
+    "parameters": {},
+    "tablesUsed": [],
+    "relationshipsUsed": [],
+    "businessDefinitionsApplied": [],
+    "result": {
+      "columns": [],
+      "rows": [],
+      "rowCount": 0,
+      "truncated": false
+    },
+    "explanation": {
+      "queryRationale": "",
+      "resultSummary": "The report exceeds the query budget. Try a shorter date range or fewer groupings.",
+      "limitations": []
+    },
+    "confidence": {
+      "score": 0.0,
+      "level": "LOW",
+      "factors": {
+        "completeAnswer": 0.0
+      },
+      "reasonCodes": [
+        "QUERY_TOO_EXPENSIVE"
+      ],
+      "explanation": "No approved result was returned."
+    },
+    "relevance": {
+      "score": 0.0,
+      "level": "LOW",
+      "factors": {
+        "completeAnswer": 0.0
+      },
+      "reasonCodes": [
+        "QUERY_TOO_EXPENSIVE"
+      ],
+      "explanation": "No approved result was returned."
+    },
+    "warnings": [],
+    "execution": {
+      "durationMs": 343,
+      "returnedRows": 0,
+      "truncated": false,
+      "executed": false,
+      "sqlValidated": true,
+      "modelCalls": 1,
+      "cacheHit": false,
+      "cacheType": "NONE",
+      "embeddingCalls": 0
+    },
+    "followUpExamples": []
+  }
+]

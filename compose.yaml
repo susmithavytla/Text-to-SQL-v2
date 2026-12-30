@@ -1,0 +1,81 @@
+name: text-to-sql-platform
+services:
+  db:
+    image: postgres:17
+    command: ["postgres", "-c", "log_min_error_statement=panic", "-c", "log_parameter_max_length_on_error=0"]
+    environment:
+      POSTGRES_DB: textsql
+      POSTGRES_USER: registry_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./start.sh or set POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+      QUERY_DB_PASSWORD: ${QUERY_DB_PASSWORD:?Run ./start.sh or set QUERY_DB_PASSWORD}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Run ./start.sh or set AUTH_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U registry_owner -d textsql"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/textsql
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+      QUERY_DB_PASSWORD: ${QUERY_DB_PASSWORD:?Run ./start.sh or set QUERY_DB_PASSWORD}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Run ./start.sh or set AUTH_DB_PASSWORD}
+      AUTH_SEED_DEMO: ${AUTH_SEED_DEMO:-false}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      CUSTOMER_PASSWORD: ${CUSTOMER_PASSWORD:-}
+      CUSTOMER2_PASSWORD: ${CUSTOMER2_PASSWORD:-}
+      EMPLOYEE_PASSWORD: ${EMPLOYEE_PASSWORD:-}
+      EMPLOYEE2_PASSWORD: ${EMPLOYEE2_PASSWORD:-}
+      TRAVELER_PASSWORD: ${TRAVELER_PASSWORD:-}
+      LIBRARIAN_PASSWORD: ${LIBRARIAN_PASSWORD:-}
+      QUERY_MAX_COST: ${QUERY_MAX_COST:-100000}
+      QUERY_MAX_PLAN_ROWS: ${QUERY_MAX_PLAN_ROWS:-1000000}
+      QUERY_MAX_PLAN_NODES: ${QUERY_MAX_PLAN_NODES:-128}
+      QUERY_MAX_PLAN_JOINS: ${QUERY_MAX_PLAN_JOINS:-24}
+      QUERY_MAX_PLAN_DEPTH: ${QUERY_MAX_PLAN_DEPTH:-32}
+      QUERY_USER_PER_MINUTE: ${QUERY_USER_PER_MINUTE:-120}
+      QUERY_TENANT_PER_MINUTE: ${QUERY_TENANT_PER_MINUTE:-600}
+      QUERY_USER_CONCURRENCY: ${QUERY_USER_CONCURRENCY:-2}
+      QUERY_TENANT_CONCURRENCY: ${QUERY_TENANT_CONCURRENCY:-8}
+      QUERY_GLOBAL_CONCURRENCY: ${QUERY_GLOBAL_CONCURRENCY:-16}
+      LLM_PROVIDER: ${LLM_PROVIDER:-compatible}
+      MODEL_MODE: ${MODEL_MODE:-live}
+      REPORT_MCP_ENABLED: ${REPORT_MCP_ENABLED:-false}
+      MODEL_TIMEOUT_MS: ${MODEL_TIMEOUT_MS:-10000}
+      MODEL_MAX_RETRIES: ${MODEL_MAX_RETRIES:-1}
+      MODEL_RETRY_DELAY_MS: ${MODEL_RETRY_DELAY_MS:-1000}
+      MODEL_OPEN_SECONDS: ${MODEL_OPEN_SECONDS:-30}
+      PLAN_CACHE_MAX_ENTRIES: ${PLAN_CACHE_MAX_ENTRIES:-256}
+      PLAN_CACHE_TTL_SECONDS: ${PLAN_CACHE_TTL_SECONDS:-900}
+      CONVERSATION_MAX_ENTRIES: ${CONVERSATION_MAX_ENTRIES:-256}
+      CONVERSATION_TTL_SECONDS: ${CONVERSATION_TTL_SECONDS:-900}
+      SEMANTIC_CACHE_ENABLED: ${SEMANTIC_CACHE_ENABLED:-true}
+      INTENT_CACHE_ENABLED: ${INTENT_CACHE_ENABLED:-true}
+      SEMANTIC_CACHE_PROVIDER: ${SEMANTIC_CACHE_PROVIDER:-local}
+      SEMANTIC_CACHE_MIN_SIMILARITY: ${SEMANTIC_CACHE_MIN_SIMILARITY:-0.86}
+      EMBEDDING_URL: ${EMBEDDING_URL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_KEY: ${EMBEDDING_KEY:-}
+      MODEL_URL: ${MODEL_URL:-}
+      MODEL_NAME: ${MODEL_NAME:-}
+      GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL:-}
+      MODEL_KEY: ${MODEL_KEY:-}
+      DEMO_CATALOGS: ${DEMO_CATALOGS:-true}
+      APP_LOG_LEVEL: ${APP_LOG_LEVEL:-INFO}
+      APPROVALS_LOCATION: file:/app/approvals.json
+      DEMO_MANIFEST_LOCATION: file:/app/demo-catalogs.json
+    volumes:
+      - ./config/approvals.json:/app/approvals.json:ro
+      - ./config/demo-catalogs.json:/app/demo-catalogs.json:ro
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  pgdata:

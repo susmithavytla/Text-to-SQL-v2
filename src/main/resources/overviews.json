@@ -1,0 +1,116 @@
+[
+  {
+    "samples": [
+      "banking-v1",
+      "banking-v2"
+    ],
+    "role": "CUSTOMER",
+    "name": "accounts",
+    "intent": {
+      "status": "RESOLVED",
+      "operation": "DETAIL",
+      "table": "accounts",
+      "fields": [
+        "accounts.status",
+        "accounts.kind",
+        "accounts.balance",
+        "accounts.balance_as_of",
+        "account_holders.role"
+      ],
+      "joins": [
+        "account_holders_to_accounts"
+      ],
+      "sort": "DESC"
+    },
+    "labels": {
+      "role": "holder"
+    }
+  },
+  {
+    "samples": [
+      "banking-v1",
+      "banking-v2"
+    ],
+    "role": "CUSTOMER",
+    "name": "loans",
+    "intent": {
+      "status": "RESOLVED",
+      "operation": "DETAIL",
+      "table": "loans",
+      "fields": [
+        "loans.disbursed_on",
+        "loans.kind",
+        "loans.principal"
+      ],
+      "sort": "ASC"
+    }
+  },
+  {
+    "samples": [
+      "banking-v1"
+    ],
+    "role": "EMPLOYEE",
+    "name": "issuedLoans",
+    "intent": {
+      "status": "RESOLVED",
+      "operation": "COUNT",
+      "table": "loans",
+      "metric": "issued_loans"
+    }
+  },
+  {
+    "samples": [
+      "banking-v2"
+    ],
+    "role": "EMPLOYEE",
+    "name": "issuedLoans",
+    "intent": {
+      "status": "RESOLVED",
+      "operation": "COUNT",
+      "table": "loans",
+      "metric": "issued_loans"
+    }
+  },
+  {
+    "samples": [
+      "banking-v1",
+      "banking-v2"
+    ],
+    "role": "EMPLOYEE",
+    "name": "loanPrincipal",
+    "intent": {
+      "status": "RESOLVED",
+      "operation": "SUM",
+      "table": "loans",
+      "metric": "loan_value"
+    }
+  },
+  {
+    "samples": [
+      "banking-v1",
+      "banking-v2"
+    ],
+    "role": "EMPLOYEE",
+    "name": "postedDeposits",
+    "intent": {
+      "status": "RESOLVED",
+      "operation": "COUNT",
+      "table": "deposits",
+      "metric": "posted_inflows"
+    }
+  },
+  {
+    "samples": [
+      "banking-v1",
+      "banking-v2"
+    ],
+    "role": "EMPLOYEE",
+    "name": "depositAmount",
+    "intent": {
+      "status": "RESOLVED",
+      "operation": "SUM",
+      "table": "deposits",
+      "metric": "posted_inflows"
+    }
+  }
+]

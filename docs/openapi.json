@@ -1,0 +1,2551 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Metadata-driven Text to SQL",
+    "version": "2.11.4",
+    "description": "Each sign-in checks the database. For scripts, use HTTP Basic without a browser session and send X-Requested-With set to XMLHttpRequest on every JSON POST. For browsers, retain the cookie from GET /api/session and send its CSRF token to POST /login. Fetch a fresh token after sign-in for subsequent POSTs. The server derives permissions and row scope from the authenticated account. Account changes invalidate existing sessions on the next request. Use HTTPS outside a local demo."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Application origin"
+    }
+  ],
+  "paths": {
+    "/api/session": {
+      "get": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "readSession",
+        "summary": "Read the session and obtain a CSRF token",
+        "security": [
+          {},
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns authenticated=false for a signed-out or stale session and issues a CSRF token for sign-in.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "login",
+        "summary": "Sign in with browser form credentials",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Signed in. Retain the rotated cookie and fetch GET /api/session again.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIALS. Incorrect credentials, a disabled login or an unavailable scope all return the same error. A stale session returns UNAUTHENTICATED. Fetch the current CSRF token before signing in again.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "username",
+                  "password"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9]{0,30}$"
+                  },
+                  "password": {
+                    "$ref": "#/components/schemas/LoginPassword"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "logout",
+        "summary": "Invalidate the browser session",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Session invalidated and cookie cleared.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "description": "A valid CSRF token is required. Local sign-out remains available if the account database cannot be reached."
+      }
+    },
+    "/api/admin/access-options": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "listAccessOptions",
+        "summary": "List assignable domains, roles and scope types",
+        "description": "Administrator access required. Returns operator-approved combinations. Publishing a catalog cannot grant login privileges.",
+        "security": [
+          {
+            "basicAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Approved options without user or target data.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccessOption"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/users": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "createQueryUser",
+        "summary": "Create a scoped query login",
+        "description": "Administrator access required. Provision a login for an existing subject or unit. The server validates the tenant and scope, then stores a BCrypt hash.",
+        "security": [
+          {
+            "basicAuth": []
+          },
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ScriptPost"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "One JSON object, at most 8192 bytes. Unknown and duplicate keys are rejected.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQueryUser"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The login can sign in immediately. The response has no body.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidLoginJson"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "LOGIN_EXISTS. That username is already in use.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/LoginRequestTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMedia"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidLoginDetails"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{username}/status": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "setLoginStatus",
+        "summary": "Enable or disable a query login",
+        "description": "Administrator access required. The next request invalidates previous sessions. Re-enabling a login requires a fresh sign-in.",
+        "security": [
+          {
+            "basicAuth": []
+          },
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ScriptPost"
+          },
+          {
+            "$ref": "#/components/parameters/QueryUsername"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "One JSON object, at most 8192 bytes. Unknown and duplicate keys are rejected.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetLoginStatus"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Status saved.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidLoginJson"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/LoginNotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/LoginRequestTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMedia"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidLoginDetails"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{username}/password": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "resetLoginPassword",
+        "summary": "Reset a query login password",
+        "description": "Administrator access required. The previous password stops working and existing sessions become stale. Resetting a password does not enable a disabled account.",
+        "security": [
+          {
+            "basicAuth": []
+          },
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ScriptPost"
+          },
+          {
+            "$ref": "#/components/parameters/QueryUsername"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "One JSON object, at most 8192 bytes. Unknown and duplicate keys are rejected.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetLoginPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidLoginJson"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/LoginNotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/LoginRequestTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMedia"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidLoginDetails"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/domains": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "publishCatalog",
+        "summary": "Publish an approved metadata snapshot",
+        "security": [
+          {
+            "basicAuth": []
+          },
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The new version is active.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "description": "Active catalog URL."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Publication"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, unknown property or type mismatch.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT. Publish a higher version.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidCatalog"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMedia"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "description": "ADMIN only. The body is limited to 1 MiB. Publishing cannot provision database access or change login scopes.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ScriptPost"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainCatalog"
+              },
+              "examples": {
+                "library": {
+                  "summary": "Library v1, ready for initial publication on a fresh demo",
+                  "externalValue": "../samples/library-v1.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/domains/{domainId}": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "readActiveCatalog",
+        "summary": "Read the active catalog for an approved domain",
+        "security": [
+          {
+            "basicAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current domain snapshot.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainCatalog"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NO_ACTIVE_VERSION",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "description": "ADMIN only.",
+        "parameters": [
+          {
+            "name": "domainId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/DomainId"
+            },
+            "example": "banking"
+          }
+        ]
+      }
+    },
+    "/api/questions/context": {
+      "get": {
+        "tags": [
+          "Questions"
+        ],
+        "operationId": "readQuestionContext",
+        "summary": "Read the signed-in user’s question context",
+        "security": [
+          {
+            "basicAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Available domain, model mode and examples.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionContext"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidCatalog"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "description": "Requires ASK authority. Version is omitted before the first publication."
+      }
+    },
+    "/api/questions/overview": {
+      "get": {
+        "tags": [
+          "Questions"
+        ],
+        "operationId": "readOverview",
+        "summary": "Run the reviewed reports for this login",
+        "security": [
+          {
+            "basicAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reports from the signed-in scope.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No matching reports or active catalog.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST. Do not include parameters or a body.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid catalog or an overview report exceeded the planning budget.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          },
+          "429": {
+            "description": "QUERY_RATE_LIMIT or QUERY_BUSY. The operation was refused before database execution.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Requires ASK authority. Accepts no query string or body."
+      }
+    },
+    "/api/questions": {
+      "post": {
+        "tags": [
+          "Questions"
+        ],
+        "operationId": "askQuestion",
+        "summary": "Interpret and safely execute an authorized question",
+        "security": [
+          {
+            "basicAuth": []
+          },
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "COMPLETED or CLARIFICATION_REQUIRED. For clarification, resubmit the complete question.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionResponse"
+                },
+                "examples": {
+                  "topLoans": {
+                    "externalValue": "example-response.json",
+                    "summary": "Top two loan types, employee and banking v1"
+                  },
+                  "exact": {
+                    "externalValue": "cache-hit-response.json",
+                    "summary": "Repeated question"
+                  },
+                  "semantic": {
+                    "externalValue": "semantic-hit-response.json",
+                    "summary": "Compatible paraphrase"
+                  },
+                  "intent": {
+                    "externalValue": "intent-hit-response.json",
+                    "summary": "Validated intent matched after interpretation"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or question. The request layer returns ErrorBody. A screened question can return BAD_QUESTION.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QuestionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Authentication policy or scope denied access.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QuestionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_ACTIVE_CATALOG or CONVERSATION_UNAVAILABLE. A conversation can be unknown, expired, busy, superseded or outside the current scope. Start a new question without the ID.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMedia"
+          },
+          "422": {
+            "description": "Unsafe, unsupported or invalid question, context, interpretation or SQL. QUERY_TOO_EXPENSIVE indicates the estimated plan exceeded a limit.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected application or pipeline failure.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QuestionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "MODEL_ERROR. Provider unavailable or returned unusable output.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Model, registry, cache wait or database unavailable. Includes unavailable plans and private gateway errors.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QuestionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "MODEL_QUOTA_EXHAUSTED, QUERY_RATE_LIMIT or QUERY_BUSY. The operation was refused before database execution.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Requires ASK authority. Maximum JSON payload is 8 KiB. The example questions use the employee login and banking v1. A follow-up sends only the new wording and latest conversationId alongside domainId. Failed turns never advance context. Previous SQL, results and intents are not accepted from clients.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ScriptPost"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRequest"
+              },
+              "examples": {
+                "topLoans": {
+                  "summary": "Combine the two home loans before ranking. Return exactly two kinds with a deterministic tie-break.",
+                  "value": {
+                    "domainId": "banking",
+                    "question": "Top 2 loan types by principal in January 2026"
+                  }
+                },
+                "clarifyDeposits": {
+                  "summary": "Ask whether deposits means incoming transactions or newly opened deposit accounts.",
+                  "value": {
+                    "domainId": "banking",
+                    "question": "How many deposits in January 2026?"
+                  }
+                },
+                "followUp": {
+                  "summary": "After the January loan count, replace the example UUID with the conversationId from that response.",
+                  "value": {
+                    "domainId": "banking",
+                    "question": "What about February?",
+                    "conversationId": "459bad89-34c9-42ef-b030-fff0226e8250"
+                  }
+                },
+                "depositAmount": {
+                  "summary": "Start with January posted deposits",
+                  "value": {
+                    "domainId": "banking",
+                    "question": "What was the total deposit amount in January 2026?"
+                  }
+                },
+                "savingsOnly": {
+                  "summary": "Use the ID returned by the deposit amount request to add an account filter and join.",
+                  "value": {
+                    "domainId": "banking",
+                    "question": "Only savings accounts.",
+                    "conversationId": "ef378b98-884c-4aff-ad20-316f7edca5a0"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/actuator/health": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "operationId": "readHealth",
+        "summary": "Read application health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Application health status.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The application is down or out of service.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        },
+        "description": "Public. This endpoint does not establish provider availability."
+      }
+    },
+    "/actuator/health/readiness": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "operationId": "readReadiness",
+        "summary": "Check whether the application is ready to serve traffic",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The application is accepting traffic.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The application is not ready to accept traffic.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        },
+        "description": "Public readiness probe used by the launchers. It does not test a model provider or guarantee database connectivity."
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "Stateless scripts only. Omit session cookies, Origin, Sec-Fetch-Mode and HTML Accept headers."
+      },
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "TEXTSQLSESSION",
+        "description": "HttpOnly session cookie from GET /api/session. Sign-in rotates the session ID."
+      },
+      "csrfToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-TOKEN",
+        "description": "Value of csrfToken from GET /api/session. Fetch a new token after sign-in."
+      }
+    },
+    "headers": {
+      "RequestId": {
+        "description": "Server-generated identifier for this request.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "parameters": {
+      "ScriptPost": {
+        "name": "X-Requested-With",
+        "in": "header",
+        "description": "Required for stateless Basic POST requests. Browser sessions require X-CSRF-TOKEN instead.",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "XMLHttpRequest"
+          ]
+        },
+        "example": "XMLHttpRequest"
+      },
+      "QueryUsername": {
+        "name": "username",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/QueryUsername"
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "UNAUTHENTICATED. Authentication is missing or invalid, or this session is stale. Sign in again.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "FORBIDDEN. The authenticated role, requested scope or CSRF token failed authorization.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "TooLarge": {
+        "description": "The request body exceeds the endpoint limit.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "UnsupportedMedia": {
+        "description": "Expected application/json.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "InvalidCatalog": {
+        "description": "The catalog failed validation.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "DatabaseUnavailable": {
+        "description": "The database could not complete the operation. Account and session checks return DATABASE_UNAVAILABLE.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Unexpected server error. Report the request ID.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "InvalidLoginJson": {
+        "description": "INVALID_JSON. Missing required fields, query parameters, invalid JSON, duplicate or unknown keys, trailing values or a type mismatch.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "LoginNotFound": {
+        "description": "LOGIN_NOT_FOUND. No matching query login.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "InvalidLoginDetails": {
+        "description": "INVALID_ACCOUNT. Invalid username, password or scope target. Verify that the target belongs to the selected tenant.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "LoginRequestTooLarge": {
+        "description": "TOO_LARGE. The JSON request exceeds 8192 bytes.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Identifier": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,62}$"
+      },
+      "DomainId": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "DomainCatalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "domain",
+          "version",
+          "sourceRef",
+          "dialect",
+          "schema",
+          "tables",
+          "relationships",
+          "businessDefinitions",
+          "security"
+        ],
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/DomainId"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int32"
+          },
+          "sourceRef": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "dialect": {
+            "type": "string",
+            "enum": [
+              "POSTGRESQL"
+            ]
+          },
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Table"
+            },
+            "minItems": 1
+          },
+          "relationships": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Relationship"
+            }
+          },
+          "businessDefinitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessDefinition"
+            },
+            "minItems": 1
+          },
+          "security": {
+            "$ref": "#/components/schemas/CatalogSecurity"
+          }
+        },
+        "description": "Publish the complete snapshot. The server verifies operator approvals, references, rule dependencies and the physical PostgreSQL schema."
+      },
+      "Table": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "description",
+          "primaryKey",
+          "columns"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "synonyms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "primaryKey": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Column"
+            },
+            "minItems": 1
+          }
+        },
+        "description": "The non-null primary key includes the sensitive BIGINT tenant column."
+      },
+      "Column": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "type",
+          "nullable",
+          "description",
+          "sensitive"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "pattern": "^(BIGINT|INTEGER|BOOLEAN|DATE|TEXT|VARCHAR\\([1-9][0-9]{0,5}\\)|NUMERIC\\([1-9][0-9]{0,3},(0|[1-9][0-9]{0,3})\\))$"
+          },
+          "nullable": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "sensitive": {
+            "type": "boolean"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "uniqueItems": true
+          }
+        }
+      },
+      "Relationship": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "fromTable",
+          "fromColumns",
+          "toTable",
+          "toColumns",
+          "type",
+          "optional"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "fromTable": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "fromColumns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "toTable": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "toColumns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MANY_TO_ONE"
+            ]
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        },
+        "description": "Ordered columns pair the child key to the complete parent key, including matching tenant columns. Optionality follows the child key nullability."
+      },
+      "Filter": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "column",
+          "op"
+        ],
+        "properties": {
+          "column": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "EQ",
+              "NE",
+              "IS_NULL",
+              "IS_NOT_NULL",
+              "IN"
+            ]
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": [
+                  "string",
+                  "boolean",
+                  "number"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "boolean",
+                    "number"
+                  ]
+                },
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Use a typed scalar for EQ or NE, a list for IN, and omit the value for null checks."
+      },
+      "BusinessDefinition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "category",
+          "term",
+          "roles",
+          "definition"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "AGGREGATION",
+              "CLASSIFICATION",
+              "TEMPORAL",
+              "AMBIGUITY",
+              "DERIVED"
+            ]
+          },
+          "term": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "synonyms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "definition": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "table": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "grain": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            }
+          },
+          "aggregation": {
+            "type": "string",
+            "enum": [
+              "COUNT",
+              "SUM",
+              "COUNT_OR_SUM"
+            ]
+          },
+          "valueColumn": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "dateColumn": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            }
+          },
+          "joins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            }
+          },
+          "numerators": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Identifier"
+            }
+          },
+          "denominator": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "eventTable": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "eventDateColumn": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "eventStatus": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "periodUnit": {
+            "type": "string",
+            "enum": [
+              "DAY",
+              "MONTH",
+              "QUARTER",
+              "YEAR"
+            ]
+          },
+          "dateComparison": {
+            "type": "string",
+            "enum": [
+              "EQ",
+              "NE",
+              "GT",
+              "GTE",
+              "LT",
+              "LTE"
+            ]
+          },
+          "compareToZero": {
+            "type": "string",
+            "enum": [
+              "EQ",
+              "NE",
+              "GT",
+              "GTE",
+              "LT",
+              "LTE"
+            ]
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            }
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            }
+          },
+          "clarification": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "description": "Category-specific constraints are checked on publication. Derived metrics select a numerator by component. Temporal rules refer to event columns. Classifications require dependencies. Ambiguities require choices and a clarification. Use the canonical event field names shown here."
+      },
+      "CatalogSecurity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tenantColumn",
+          "tenantClaim",
+          "maximumRows",
+          "roles"
+        ],
+        "properties": {
+          "tenantColumn": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "tenantClaim": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "maximumRows": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "Role": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "mode",
+          "scopeClaim",
+          "grants"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{0,62}$"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "DETAIL_AND_AGGREGATE",
+              "AGGREGATE_ONLY"
+            ]
+          },
+          "scopeClaim": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Grant"
+            },
+            "minItems": 1
+          },
+          "allowedGroupings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Grant": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "table",
+          "scopeColumn",
+          "via"
+        ],
+        "properties": {
+          "table": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "scopeColumn": {
+            "type": "string",
+            "description": "Qualified table.column at the scope path endpoint."
+          },
+          "via": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            }
+          }
+        }
+      },
+      "Publication": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "domainId",
+          "version",
+          "status",
+          "requestId"
+        ],
+        "properties": {
+          "domainId": {
+            "$ref": "#/components/schemas/DomainId"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int32"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE"
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "SessionInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "authenticated",
+          "username",
+          "role",
+          "home",
+          "csrfToken",
+          "idleSeconds"
+        ],
+        "properties": {
+          "authenticated": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "home": {
+            "type": "string"
+          },
+          "csrfToken": {
+            "type": "string",
+            "description": "Use the current token in X-CSRF-TOKEN on browser POST requests."
+          },
+          "idleSeconds": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "QuestionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "domainId",
+          "question"
+        ],
+        "properties": {
+          "domainId": {
+            "$ref": "#/components/schemas/DomainId"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "maxLength": 500
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "Optional. Use the latest successful conversationId under the same principal, session and catalog to refine that report. Omit it for a standalone question."
+          }
+        },
+        "description": "The authenticated user determines the allowed domain and row scope. The body accepts no access claims or SQL."
+      },
+      "QuestionContext": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "role",
+          "domainId",
+          "model",
+          "examples"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "domainId": {
+            "$ref": "#/components/schemas/DomainId"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "live",
+              "offline"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int32"
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Overview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "domainId",
+          "role",
+          "version",
+          "reports",
+          "truncated"
+        ],
+        "properties": {
+          "domainId": {
+            "$ref": "#/components/schemas/DomainId"
+          },
+          "role": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int32"
+          },
+          "reports": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": [
+                    "number",
+                    "string",
+                    "boolean",
+                    "null"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "number",
+                        "string",
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "description": "Keys depend on the configured role and catalog. Each report is an aggregate value or an array of detail objects."
+      },
+      "Interpretation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "metrics",
+          "dimensions",
+          "filters",
+          "period",
+          "assumptions"
+        ],
+        "properties": {
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dimensions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "period": {
+            "type": "string"
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "QueryResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "columns",
+          "rows",
+          "rowCount",
+          "truncated"
+        ],
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "number",
+                  "string",
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "maxItems": 200
+          },
+          "rowCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "description": "Each row follows the column order. A successful answer can have zero rows."
+      },
+      "Explanation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "queryRationale",
+          "resultSummary",
+          "limitations"
+        ],
+        "properties": {
+          "queryRationale": {
+            "type": "string"
+          },
+          "resultSummary": {
+            "type": "string"
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Score": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "score",
+          "level",
+          "factors",
+          "reasonCodes",
+          "explanation"
+        ],
+        "properties": {
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH"
+            ]
+          },
+          "factors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "reasonCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "description": "Diagnostic score. Factor names and reason codes depend on the outcome."
+      },
+      "Execution": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "durationMs",
+          "returnedRows",
+          "truncated",
+          "executed",
+          "sqlValidated",
+          "modelCalls",
+          "cacheHit",
+          "cacheType",
+          "embeddingCalls"
+        ],
+        "properties": {
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "returnedRows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "executed": {
+            "type": "boolean",
+            "description": "Whether the answer query was attempted, independently of category sampling."
+          },
+          "sqlValidated": {
+            "type": "boolean"
+          },
+          "modelCalls": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Logical stages, including replay or blocked calls. MCP tool rounds and HTTP retries do not increase this stage count."
+          },
+          "cacheHit": {
+            "type": "boolean"
+          },
+          "cacheType": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "EXACT",
+              "SEMANTIC",
+              "INTENT"
+            ]
+          },
+          "embeddingCalls": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "QuestionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "status",
+          "httpStatus",
+          "code",
+          "message",
+          "model",
+          "domainId",
+          "originalQuestion",
+          "normalizedQuestion",
+          "interpretation",
+          "sql",
+          "parameters",
+          "tablesUsed",
+          "relationshipsUsed",
+          "businessDefinitionsApplied",
+          "result",
+          "explanation",
+          "confidence",
+          "relevance",
+          "warnings",
+          "execution"
+        ],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMPLETED",
+              "CLARIFICATION_REQUIRED",
+              "REJECTED",
+              "ERROR"
+            ]
+          },
+          "httpStatus": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "live",
+              "offline"
+            ]
+          },
+          "domainId": {
+            "$ref": "#/components/schemas/DomainId"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int32"
+          },
+          "originalQuestion": {
+            "type": "string"
+          },
+          "normalizedQuestion": {
+            "type": "string"
+          },
+          "interpretation": {
+            "$ref": "#/components/schemas/Interpretation"
+          },
+          "sql": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "number",
+                "string",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "tablesUsed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relationshipsUsed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "businessDefinitionsApplied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "result": {
+            "$ref": "#/components/schemas/QueryResult"
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/Explanation"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Score"
+          },
+          "relevance": {
+            "$ref": "#/components/schemas/Score"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "execution": {
+            "$ref": "#/components/schemas/Execution"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Opaque handle issued after successful execution when memory is available. Replaces the submitted handle. Never log or persist it in the browser."
+          },
+          "followUpExamples": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Offline suggestions for the new validated intent. Empty in live mode."
+          }
+        },
+        "description": "Inspect status even on HTTP 200. Stopped questions withhold the original text, SQL and results. Version is omitted when no catalog version was resolved."
+      },
+      "ErrorBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "path",
+          "requestId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "description": "Safe error for authentication, request decoding, account management and catalog operations."
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "QueryUsername": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]{0,30}$",
+        "not": {
+          "const": "admin"
+        },
+        "description": "A unique query login. The administrator account is reserved."
+      },
+      "LoginPassword": {
+        "type": "string",
+        "format": "password",
+        "writeOnly": true,
+        "minLength": 12,
+        "maxLength": 72,
+        "pattern": "^(?![\\s\\S]*\\u0000)(?=[\\s\\S]*\\S)",
+        "description": "At least 12 Unicode code points, at most 72 UTF-8 bytes. Blank passwords, invalid Unicode and NUL characters are rejected."
+      },
+      "AccessRole": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]{0,62}$",
+        "not": {
+          "const": "ADMIN"
+        },
+        "description": "Use the exact role for this domain from GET /api/admin/access-options."
+      },
+      "ScopeId": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1,
+        "maximum": 9223372036854775807,
+        "description": "A positive 64-bit ID. Send a JSON integer without rounding, quotes or a decimal point."
+      },
+      "AccessOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "domainId",
+          "role",
+          "scope"
+        ],
+        "properties": {
+          "domainId": {
+            "$ref": "#/components/schemas/DomainId"
+          },
+          "role": {
+            "$ref": "#/components/schemas/AccessRole"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "subject",
+              "unit"
+            ],
+            "description": "Use subjectId for subject and unitId for unit."
+          }
+        }
+      },
+      "CreateQueryUser": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "password",
+          "domainId",
+          "role",
+          "tenantId"
+        ],
+        "properties": {
+          "username": {
+            "$ref": "#/components/schemas/QueryUsername"
+          },
+          "password": {
+            "$ref": "#/components/schemas/LoginPassword"
+          },
+          "domainId": {
+            "$ref": "#/components/schemas/DomainId"
+          },
+          "role": {
+            "$ref": "#/components/schemas/AccessRole"
+          },
+          "tenantId": {
+            "$ref": "#/components/schemas/ScopeId"
+          },
+          "subjectId": {
+            "$ref": "#/components/schemas/ScopeId"
+          },
+          "unitId": {
+            "$ref": "#/components/schemas/ScopeId"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "subjectId"
+            ]
+          },
+          {
+            "required": [
+              "unitId"
+            ]
+          }
+        ],
+        "description": "Supply exactly one of subjectId and unitId according to the approved domain and role. The target must exist within the specified tenant. Omit the unused field."
+      },
+      "SetLoginStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Use false to revoke access or true to enable the existing login."
+          }
+        }
+      },
+      "ResetLoginPassword": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "$ref": "#/components/schemas/LoginPassword"
+          }
+        }
+      }
+    }
+  }
+}

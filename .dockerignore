@@ -1,0 +1,14 @@
+.git
+.env*
+target
+.idea
+.vscode
+docs/*
+!docs/golden.json
+*.log
+*.zip
+.DS_Store
+
+.local-demo
+runtime
+__pycache__
