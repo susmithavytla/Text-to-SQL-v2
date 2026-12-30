@@ -1,4 +1,5 @@
 # Metadata-driven Text to SQL · v2.11.4
+This is a resuable application that converts  text to sql  and let the users undertsand the data in better way,Admin can upload different domains in metadata and users based on role can query the data with safe gaurd rails in place
 
 **[Windows PowerShell](docs/SETUP.md#windows) · [Linux](docs/SETUP.md#linux) · [macOS](docs/SETUP.md#macos) · [Build the JAR](docs/SETUP.md#build-from-source) · [Configure Gemini](docs/SETUP.md#enable-gemini-on-any-platform)**
 
